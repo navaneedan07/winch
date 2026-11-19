@@ -1,0 +1,18 @@
+/android/build/
+/.banking-site-git-backup/
+/github-ready/
+/banking/.openai/
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.jks
+*.keystore
+*.apk
+*.idsig
+*.zip
+.env
+.env.*
+local.properties
+/showcase/Phone-walkthrough.mp4
+/Winch-Handover-Document.pdf
+/Startup Buildathon _ Idea Submission Deck (1).pdf
