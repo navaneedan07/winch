@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risk Operations | Demo Bank (WINCH)</title>
+<style>
+  :root {
+    --navy:#0b2a4a; --navy2:#12395f; --blue:#1d5fbf; --bg:#f2f4f8; --card:#ffffff; --line:#e1e6ee; --ink:#0f1b2d; --mute:#5b6b82; --faint:#8a97ab;
+    --red:#b42318; --redbg:#fde3e1; --amber:#b54708; --amberbg:#fdf0cc; --green:#067647; --greenbg:#ddf5e7; --info:#175cd3; --infobg:#e3effe; --grey:#5b6b82; --greybg:#eef1f6;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; }
+  body { background:var(--bg); color:var(--ink); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; }
+  .app { display:grid; grid-template-columns:232px minmax(0,1fr); min-height:100vh; }
+  /* sidebar */
+  aside { background:linear-gradient(180deg,var(--navy),#08203a); color:#cfdaec; padding:22px 16px; position:sticky; top:0; height:100vh; display:flex; flex-direction:column; }
+  .brand { display:flex; gap:11px; align-items:center; margin-bottom:26px; }
+  .logo { width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,#2f7be0,#0e7c86); display:grid; place-items:center; color:#fff; font-weight:800; letter-spacing:.5px; }
+  .brand b { display:block; color:#fff; font-size:15px; } .brand small { color:#8fa5c4; font-size:11.5px; }
+  nav a { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:9px; color:#cfdaec; text-decoration:none; margin-bottom:3px; font-weight:500; }
+  nav a.on { background:rgba(255,255,255,.1); color:#fff; } nav a i { width:8px; height:8px; border-radius:50%; background:#4d6f9c; display:inline-block; } nav a.on i { background:#4cc2c9; }
+  .side-foot { margin-top:auto; font-size:12px; color:#8fa5c4; border-top:1px solid rgba(255,255,255,.1); padding-top:14px; }
+  .side-foot b { color:#fff; display:block; }
+  /* main */
+  main { padding:0 26px 40px; min-width:0; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; padding:18px 0 14px; gap:12px; flex-wrap:wrap; }
+  .topbar h1 { margin:0; font-size:22px; letter-spacing:-.2px; } .topbar small { color:var(--mute); }
+  .pill { display:inline-flex; gap:6px; align-items:center; padding:5px 12px; border-radius:99px; background:#fff; border:1px solid var(--line); color:var(--mute); font-size:12.5px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#12b76a; box-shadow:0 0 0 3px rgba(18,183,106,.18); }
+  button { font:inherit; background:#fff; border:1px solid var(--line); color:var(--ink); padding:8px 14px; border-radius:9px; cursor:pointer; font-weight:500; }
+  button:hover { border-color:var(--blue); color:var(--blue); } button.primary { background:var(--blue); color:#fff; border-color:var(--blue); } button.danger { background:#fff; color:var(--red); border-color:#f3c2be; }
+  /* KPIs */
+  .kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .kpi small { color:var(--mute); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; }
+  .kpi .v { font-size:26px; font-weight:700; margin-top:4px; letter-spacing:-.4px; } .kpi .s { color:var(--faint); font-size:12px; }
+  .kpi.red .v { color:var(--red); } .kpi.amber .v { color:var(--amber); } .kpi.blue .v { color:var(--blue); } .kpi.green .v { color:var(--green); }
+  /* layout */
+  .cols { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:16px; align-items:start; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:16px; min-width:0; }
+  .card h2 { margin:0 0 12px; font-size:12px; font-weight:700; color:var(--mute); text-transform:uppercase; letter-spacing:.08em; }
+  .chip { display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .red{background:var(--redbg);color:var(--red)} .amber{background:var(--amberbg);color:var(--amber)} .green{background:var(--greenbg);color:var(--green)} .info{background:var(--infobg);color:var(--info)} .grey{background:var(--greybg);color:var(--grey)}
+  table { width:100%; border-collapse:collapse; } th { text-align:left; font-size:11.5px; color:var(--faint); text-transform:uppercase; letter-spacing:.06em; padding:8px 10px; border-bottom:1px solid var(--line); font-weight:600; }
+  td { padding:11px 10px; border-bottom:1px solid #eef1f6; vertical-align:middle; } tr.row { cursor:pointer; } tr.row:hover td { background:#f7f9fc; } tr.sel td { background:#eaf2ff; }
+  .num { font-variant-numeric:tabular-nums; font-weight:600; }
+  .big { font-size:30px; font-weight:700; letter-spacing:-.5px; line-height:1.1; } .mute { color:var(--mute); } .faint { color:var(--faint); }
+  .bar { height:7px; border-radius:5px; background:#e8ecf3; overflow:hidden; } .bar i { display:block; height:100%; border-radius:5px; }
+  .flex { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .between { justify-content:space-between; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; } 
+  ul { margin:6px 0 0; padding-left:18px; } li { margin:4px 0; }
+  /* signals */
+  .sigs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .sig { border:1px solid var(--line); border-left:4px solid var(--line); border-radius:10px; padding:10px 12px; background:#fcfdff; min-width:0; }
+  .sig.t-red { border-left-color:#d92d20; background:#fffafa } .sig.t-amber { border-left-color:#f79009; background:#fffcf5 } .sig.t-green { border-left-color:#12b76a; } .sig.t-grey { border-left-color:#c3ccdb; }
+  .sig .id { font-weight:700; color:var(--faint); font-size:12px; margin-right:6px; } .sig .nm { font-weight:600; } .sig .ev { color:var(--mute); font-size:12.5px; margin:4px 0 6px; overflow-wrap:anywhere; } .sig .src { color:var(--faint); font-size:11.5px; }
+  /* timeline */
+  .tl { border-left:2px solid var(--line); margin-left:6px; padding-left:16px; } .tl div { position:relative; padding:5px 0; } .tl div:before { content:""; position:absolute; left:-23px; top:11px; width:10px; height:10px; border-radius:50%; background:var(--blue); border:2px solid #fff; box-shadow:0 0 0 1px var(--line); }
+  .tl b { font-variant-numeric:tabular-nums; color:var(--blue); margin-right:10px; }
+  .spark { display:flex; align-items:flex-end; gap:5px; height:54px; margin-top:6px; } .spark i { flex:1; border-radius:4px 4px 0 0; background:#c9d8f0; min-height:4px; } .spark i.r { background:#e8837a } .spark i.a { background:#f3bd62 } .spark i.g { background:#7fd1a4 }
+  .empty { color:var(--mute); text-align:center; padding:28px 10px; }
+  @media (max-width:1100px) { .app { grid-template-columns:1fr; } aside { display:none; } .cols { grid-template-columns:1fr; } .kpis { grid-template-columns:repeat(2,1fr); } .sigs,.grid2 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><div class="logo">W</div><div><b>Risk Operations</b><small>Demo Bank &middot; WINCH</small></div></div>
+    <nav>
+      <a class="on" href="#"><i></i>Fraud overview</a>
+      <a href="#queue"><i></i>Case queue</a>
+      <a href="#signals"><i></i>Signals (13)</a>
+      <a href="#reports"><i></i>Customer reports</a>
+    </nav>
+    <div class="side-foot"><b>Analyst on duty</b>Simulated issuing bank. Reports are shared by customers with consent: flags and timings only, never audio or call text.</div>
+  </aside>
+  <main>
+    <div class="topbar">
+      <div><h1>Fraud overview</h1><small>Live view of payments protected by WINCH, with the Kekava call engine inside the customer's app</small></div>
+      <div class="flex"><button onclick="freshView()" title="Hide earlier cases for a clean demo">New demo view</button><button onclick="localStorage.removeItem('cutoff');refresh()">Show all</button><span class="pill"><span class="dot"></span><span id="live">connecting</span></span><span class="pill" id="clock"></span></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="cols">
+      <div>
+        <div class="card" id="queue"><h2>Case queue</h2><div id="cases"></div></div>
+        <div class="card"><h2>Risk index of recent payments</h2><div class="spark" id="spark"></div></div>
+      </div>
+      <div id="detail"><div class="card empty">No cases yet. Waiting for the bank app&hellip;</div></div>
+    </div>
+  </main>
+</div>
+<script>
+let token=null, selected=null, last=[];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr=n=>n==null?"":"₹"+Number(n).toLocaleString("en-IN");
+const decision=c=>c.recommendation==="INTERVENE"?["Frozen","red"]:c.recommendation==="WARN"?["Suspended","amber"]:["Allowed","green"];
+const verdictTone=a=>!a?"grey":a.label==="LIKELY SCAMMER"?"red":a.label==="SUSPICIOUS CALLER"?"amber":a.label==="NO CALL"?"grey":"green";
+const barColor=n=>n>=70?"#d92d20":n>=40?"#f79009":"#12b76a";
+const statusChip=s=>`<span class="chip ${s==="TRIGGERED"?"red":s==="CLEAR"?"green":"grey"}">${s==="TRIGGERED"?"Triggered":s==="CLEAR"?"Clear":"Unavailable"}</span>`;
+async function login(){try{const r=await fetch("/api/v1/auth/demo-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:"ANALYST"})});token=(await r.json()).access_token}catch(e){}}
+async function mark(id,label){await fetch(`/api/v1/cases/${id}/feedback`,{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify({outcome_label:label,notes:"Marked from the risk console"})});refresh()}
+function kpis(){
+  const frozen=last.filter(c=>c.recommendation==="INTERVENE"), susp=last.filter(c=>c.recommendation==="WARN");
+  const scam=last.filter(c=>c.caller_assessment&&c.caller_assessment.label==="LIKELY SCAMMER");
+  const reps=last.reduce((n,c)=>n+(c.customer_reports||[]).length,0), auth=last.filter(c=>c.authority_report).length;
+  const cards=[["Open cases",last.length,"in this view","blue"],["Money held back",inr(frozen.reduce((s,c)=>s+(c.amount||0),0)),frozen.length+" payments frozen","red"],["Suspended",susp.length,"awaiting the customer","amber"],["Likely scammers",scam.length,"caller verdicts","red"],["Consented reports",reps,auth+" sent toward 1930 / cybercrime.gov.in","green"]];
+  document.getElementById("kpis").innerHTML=cards.map(([t,v,s,c])=>`<div class="kpi ${c}"><small>${t}</small><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+}
+function queue(){
+  document.getElementById("cases").innerHTML=last.length?`<table><tr><th>Time</th><th>Amount</th><th>Caller</th><th>Decision</th><th>Risk</th></tr>`+last.map(c=>{const [d,col]=decision(c),a=c.caller_assessment;
+    return `<tr class="row ${c.case_id===selected?"sel":""}" onclick="selected='${c.case_id}';render()"><td class="faint">${esc(c.created_ist)}</td><td class="num">${inr(c.amount)}</td><td>${a?`<span class="chip ${verdictTone(a)}">${esc(a.label==="LIKELY SCAMMER"?"Likely scammer":a.label==="SUSPICIOUS CALLER"?"Suspicious":a.label==="NO CALL"?"No call":"No signs")}</span>`:""}</td><td><span class="chip ${col}">${d}</span></td><td class="num">${c.risk_index??"-"}</td></tr>`}).join("")+`</table>`:'<div class="empty">No cases</div>';
+  const recent=last.slice(0,14).reverse();
+  document.getElementById("spark").innerHTML=recent.map(c=>`<i class="${c.risk_index>=75?"r":c.risk_index>=45?"a":"g"}" style="height:${Math.max(6,c.risk_index||0)}%" title="${inr(c.amount)} risk ${c.risk_index}"></i>`).join("");
+}
+function detail(){
+  const c=last.find(x=>x.case_id===selected)||last[0]; if(!c) return; selected=c.case_id;
+  const [d,col]=decision(c), a=c.caller_assessment||{}, f=c.kekava_flags||{}, conf=a.confidence||0;
+  const board=(c.signal_board||[]).map(b=>{const t=b.status==="TRIGGERED"?(b.score>=70?"t-red":"t-amber"):b.status==="CLEAR"?"t-green":"t-grey";
+    return `<div class="sig ${t}"><div class="flex between"><span><span class="id">${esc(b.id)}</span><span class="nm">${esc(b.name)}</span></span>${statusChip(b.status)}</div><div class="ev">${esc(b.evidence)}</div>${b.status==="TRIGGERED"?`<div class="bar"><i style="width:${b.score}%;background:${barColor(b.score)}"></i></div>`:""}<div class="flex between src"><span>${esc(b.source)}</span><span>score ${b.score}</span></div></div>`}).join("");
+  const reps=c.customer_reports||[];
+  const timeline=reps.length?(reps[reps.length-1].report.timeline||[]):[];
+  const repHtml=reps.length?reps.map(r=>{const rep=r.report||{},cs=rep.call_summary||{};return `<div style="margin-bottom:14px"><div class="flex"><b>Shared at ${esc(r.at_ist)} IST</b><span class="chip green">Consent recorded</span>${(r.consent.scope||[]).map(s=>`<span class="chip info">${esc(s)}</span>`).join("")}</div>
+    <div class="mute" style="margin-top:8px">${Object.entries(cs).map(([k,v])=>`${esc(k.replace(/_/g," "))}: <b>${esc(Array.isArray(v)?v.join("; "):v)}</b>`).join(" &nbsp;&middot;&nbsp; ")}</div>
+    ${(rep.actions_taken||[]).length?`<div class="mute" style="margin-top:6px">Customer actions: ${rep.actions_taken.map(esc).join("; ")}</div>`:""}</div>`}).join(""):'<div class="mute">No report shared yet. Sharing is the customer\'s choice.</div>';
+  const acts=(c.protective_actions||[]).map(p=>`<li><b>${esc(p.action.replace("MOCK_","").replace(/_/g," ").toLowerCase().replace(/^./,m=>m.toUpperCase()))}</b> <span class="faint">${esc(p.at_ist)} IST, simulated</span></li>`).join("");
+  document.getElementById("detail").innerHTML=`
+  <div class="card"><div class="flex between"><div><div class="faint" style="font-size:12px">Case ${esc(c.case_id)} &middot; ${esc(c.transaction_id)}</div><div class="big" style="margin-top:4px">${inr(c.amount)}</div><div class="mute">to ${esc(c.beneficiary_id)}</div></div>
+    <div style="text-align:right"><span class="chip ${col}" style="font-size:14px;padding:5px 16px">${d}</span><div class="mute" style="margin-top:8px">Risk index <b style="font-size:20px;color:var(--ink)">${c.risk_index}</b> / 100</div></div></div>
+    <div class="faint" style="margin-top:10px;font-size:12.5px">${(c.reason_codes||[]).map(r=>esc(r.replace(/_/g," ").toLowerCase())).join(" &middot; ")}</div></div>
+  <div class="card"><h2>Is the caller a scammer?</h2><div class="flex between"><div class="big" style="font-size:24px;color:var(--${verdictTone(a)==="red"?"red":verdictTone(a)==="amber"?"amber":"green"})">${esc(a.label||"-")}</div><span class="chip ${verdictTone(a)}">${conf}% confidence</span></div>
+    <div class="bar" style="margin:10px 0"><i style="width:${conf}%;background:${barColor(conf)}"></i></div><ul>${(a.basis||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    <div class="faint" style="margin-top:8px;font-size:12px">Call content from the Kekava call engine and the bank's own EWS, combined.</div></div>
+  <div class="card" id="signals"><h2>The 13 signals: Kekava call engine + bank EWS</h2><div class="sigs">${board}</div></div>
+  <div class="grid2">
+    <div class="card"><h2>Call engine flags</h2><div class="flex" style="gap:8px"><span class="chip ${f.on_active_call_with_stranger?"amber":"grey"}">On a call</span><span class="chip ${f.asked_for_otp_or_remote_app?"red":"grey"}">OTP or remote app asked</span><span class="chip ${f.pressured_or_threatened?"red":"grey"}">Pressure or threats</span></div><div class="mute" style="margin-top:10px;font-size:12.5px">${esc(f.customer_note||"")}</div></div>
+    <div class="card"><h2>Bank actions and authorities</h2><ul>${acts||'<li class="mute">None yet</li>'}</ul><div style="margin-top:10px">${c.authority_report?`<span class="chip info">1930 + cybercrime.gov.in pack prepared</span> <b>${esc(c.authority_report.reference)}</b> <span class="faint">${esc(c.authority_report.at_ist)} IST. The customer files it.</span>`:'<span class="mute">No authority report prepared</span>'}</div></div>
+  </div>
+  <div class="card" id="reports"><h2>Reports shared with the risk team (customer consent)</h2>${repHtml}${timeline.length?`<h2 style="margin-top:14px">Call timeline</h2><div class="tl">${timeline.map(t=>`<div><b>${esc(t.t)}</b>${esc(t.event)}</div>`).join("")}</div>`:""}</div>
+  <div class="card"><h2>Analyst outcome</h2><div class="flex"><button class="primary" onclick="mark('${c.case_id}','CONFIRMED_SCAM')">Confirm scam</button><button onclick="mark('${c.case_id}','FALSE_POSITIVE')">False alarm</button><span class="mute">Status: ${esc(c.status)}</span></div></div>`;
+}
+function render(){kpis();queue();detail()}
+function freshView(){localStorage.setItem("cutoff",new Date().toISOString().slice(0,19));selected=null;refresh()}
+async function refresh(){
+  try{const r=await fetch("/api/v1/console/cases?limit=30");last=await r.json();const cut=localStorage.getItem("cutoff");if(cut)last=last.filter(c=>(c.created_utc||"")>=cut);document.getElementById("live").textContent="Live";render()}
+  catch(e){document.getElementById("live").textContent="Offline"}
+  document.getElementById("clock").textContent=new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";
+}
+login().then(refresh);setInterval(refresh,2000);
+</script>
+</body>
+</html>
