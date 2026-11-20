@@ -16,7 +16,7 @@ final class MobileSpeech implements AutoCloseable {
     private final Pattern protective, topic, request, verify, statement;
     private final Pattern[] rules;
     private final Pattern[] tamilRules,hindiRules,tanglishRules;
-    private static final String[] REASONS={"credential_request","safe_account_transfer","remote_control_request","payment_threat","receive_money_trick"};
+    public static final String[] REASONS={"credential_request","safe_account_transfer","remote_control_request","payment_threat","receive_money_trick"};
     MobileSpeech(Context ctx) throws IOException {
         try(InputStream in=ctx.getAssets().open("voice/payment-language.json")){
             org.json.JSONObject cfg=new org.json.JSONObject(new String(read(in,32768),java.nio.charset.StandardCharsets.UTF_8));

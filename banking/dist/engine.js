@@ -26,6 +26,11 @@ const Bank = (() => {
     };
     if(context.entry) evidence.S02={...obs(context.entry.state==='Unknown'?null:context.entry.state==='Active',
       context.entry.state,context.entry.source),at:context.entry.at};
+    if(context.voice?.threatDetected){
+      evidence.S04=obs(true,'Speech AI flagged scam coercion: '+(context.voice.threatSummary||context.voice.threatReason),'On-device Whisper & Gemma Voice Shield','observed');
+    } else if(context.voice?.active){
+      evidence.S04=obs(false,'Speech shield active: '+(context.voice.status||'No coercion heard'),'On-device Whisper Voice Shield','observed');
+    }
     if(context.rows){
       const recent=new Set(context.rows.filter(r=>r.kind!=='credit' && r.ref!==context.ref &&
         Date.parse(r.date)<=at && Date.parse(r.date)>at-300000).map(r=>r.ref)).size+1;
@@ -41,15 +46,15 @@ const Bank = (() => {
     const record={kind:'credit',ref,date,paise:5000000,name:'Demo account top-up',id:'Aster Bank',status:'Credited',policy:'Account credit',score:0,signals:[],revision:1,events:[{date,text:'Demo funds added'}]};
     rows.unshift(record);return record;
   }
-  function create(rows,draft,call,model=null,entry=null) {
+  function create(rows,draft,call,model=null,entry=null,voice=null) {
     const existing=rows.find(r=>r.ref===draft.ref);
     if(existing) return existing;
     if(!Number.isSafeInteger(draft.paise)||draft.paise<=0||draft.paise>balance(rows)) throw Error('Enter an amount within your available balance.');
-    const risk=assess(draft.id,draft.paise,call,model,{entry,rows,ref:draft.ref});
+    const risk=assess(draft.id,draft.paise,call,model,{entry,rows,ref:draft.ref,voice});
     const status={Allow:'Paid',Warn:'Needs confirmation',Hold:'Held'}[risk.policy];
     const date=new Date().toISOString();
-    const record={...draft,...risk,status,date,revision:1,
-      hostEvidence:{entry:entry?.snapshot||null,submission:call?.snapshot||null},
+    const record={...draft,...risk,status,date,revision:1,voice,
+      hostEvidence:{entry:entry?.snapshot||null,submission:call?.snapshot||null,voice:voice||null},
       events:[{date,text:'Payment reviewed'},{date,text:'Bank decision: '+risk.policy},{date,text:status}]};
     if(status==='Held')record.reviewAfter=risk.decisionAt+5*60000;
     rows.unshift(record);

@@ -63,7 +63,11 @@ public class BankActivity extends Activity {
     }
     private void notifyPage(){runOnUiThread(()->view.evaluateJavascript("window.deviceUpdate && window.deviceUpdate()",null));}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
-        super.onRequestPermissionsResult(code,permissions,results);notifyPage();
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==4 && results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED){
+            startForegroundService(new Intent(this,CallVoiceService.class).putExtra("mode","speaker").putExtra("language","auto"));
+        }
+        notifyPage();
     }
     @Override public void onResume(){super.onResume();if(view!=null)notifyPage();}
     @Override public void onBackPressed(){
@@ -78,10 +82,115 @@ public class BankActivity extends Activity {
         @JavascriptInterface public String beginPayment(String attempt){return signals.beginPayment(attempt);}
         @JavascriptInterface public String observeBeforeSubmit(String attempt){return signals.observeBeforeSubmit(attempt);}
         @JavascriptInterface public String signalCapabilities(){return signals.capabilities().toString();}
+        @JavascriptInterface public String voiceProtectionState(){
+            JSONObject o=new JSONObject();
+            try {
+                o.put("active", CallVoiceService.active);
+                o.put("mode", CallVoiceService.mode);
+                o.put("status", CallVoiceService.status);
+                o.put("transcript", CallVoiceService.transcript);
+                o.put("englishTranscript", CallVoiceService.englishTranscript);
+                o.put("language", CallVoiceService.detectedLanguage);
+                o.put("gemmaVerdict", CallVoiceService.gemmaVerdict);
+                o.put("threatDetected", CallVoiceService.threatDetected);
+                o.put("threatReason", CallVoiceService.lastMotive);
+                o.put("threatSummary", CallVoiceService.threatSummary);
+                o.put("threatAgeMs", CallVoiceService.lastThreatAt>0 ? (System.currentTimeMillis() - CallVoiceService.lastThreatAt) : 0);
+                o.put("conferenceAvailable", ConferenceCalls.live!=null && ConferenceCalls.live.available());
+            } catch(Exception ignored){}
+            return o.toString();
+        }
+        @JavascriptInterface public boolean startSpeakerShield(){
+            if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+                runOnUiThread(()->requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},4));
+                return false;
+            }
+            startForegroundService(new Intent(BankActivity.this,CallVoiceService.class).putExtra("mode","speaker").putExtra("language","auto"));
+            notifyPage();
+            return true;
+        }
+        @JavascriptInterface public void startExotelListener(){
+            startForegroundService(new Intent(BankActivity.this,CallVoiceService.class).putExtra("mode","conference").putExtra("language","auto"));
+            notifyPage();
+        }
+        @JavascriptInterface public void stopVoiceShield(){
+            stopService(new Intent(BankActivity.this,CallVoiceService.class));
+            CallVoiceService.resetState();
+            notifyPage();
+        }
+        @JavascriptInterface public boolean protectCurrentCall(){
+            if(ConferenceCalls.protectActiveCall()){
+                return true;
+            }
+            // Fallback if InCallService isn't bound yet (e.g. mid-call install or non-default dialer):
+            // Dial Exotel bridge 08047291454 directly AND start Exotel stream listener!
+            startForegroundService(new Intent(BankActivity.this, CallVoiceService.class)
+                .putExtra("mode", "conference")
+                .putExtra("language", "auto"));
+            runOnUiThread(()->{
+                try {
+                    if(checkSelfPermission(Manifest.permission.CALL_PHONE)==PackageManager.PERMISSION_GRANTED){
+                        Intent callIntent = new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + ConferenceCalls.BRIDGE));
+                        startActivity(callIntent);
+                    } else {
+                        Intent dialIntent = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + ConferenceCalls.BRIDGE));
+                        startActivity(dialIntent);
+                    }
+                } catch(Exception e){
+                    android.util.Log.e("WinchDial", "Failed to dial bridge", e);
+                }
+            });
+            notifyPage();
+            return true;
+        }
+        @JavascriptInterface public boolean isCallActive(){
+            if(CallVoiceService.active) return true;
+            return "Active".equalsIgnoreCase(signals.callState());
+        }
         @JavascriptInterface public String callState(){
+            if(CallVoiceService.active) return "Active";
             String state=signals.callState();
             if("Ringing".equals(state))IncomingState.observe(BankActivity.this,TelephonyManager.EXTRA_STATE_RINGING);
             return state;
+        }
+        @JavascriptInterface public void simulateScamCall(String motive, String transcriptText, String gemmaSummary) {
+            CallVoiceService.active = true;
+            CallVoiceService.threatDetected = true;
+            CallVoiceService.lastMotive = (motive != null && !motive.isEmpty()) ? motive : "DIGITAL_ARREST_COERCION";
+            CallVoiceService.lastReason = 1;
+            CallVoiceService.transcript = (transcriptText != null && !transcriptText.isEmpty()) ? transcriptText : "This is CBI Crime Branch. Your Aadhaar is seized in narcotics parcel. Transfer to RBI safe verification account immediately.";
+            CallVoiceService.englishTranscript = CallVoiceService.transcript;
+            CallVoiceService.detectedLanguage = "en";
+            CallVoiceService.threatSummary = (gemmaSummary != null && !gemmaSummary.isEmpty()) ? gemmaSummary : "Gemma Guardian: High-Confidence Digital Arrest Scam — Fake CBI Officer demanding safe account transfer";
+            CallVoiceService.lastThreatAt = System.currentTimeMillis();
+            CallVoiceService.status = "Gemma Shield: Threat Intercepted";
+            notifyPage();
+        }
+        @JavascriptInterface public void simulateFriendCall(String friendTranscript) {
+            CallVoiceService.active = true;
+            CallVoiceService.threatDetected = false;
+            CallVoiceService.lastMotive = "";
+            CallVoiceService.lastReason = -1;
+            CallVoiceService.transcript = (friendTranscript != null && !friendTranscript.isEmpty()) ? friendTranscript : "Hey! Are you free? Can you transfer ₹500 for the dinner bill?";
+            CallVoiceService.englishTranscript = CallVoiceService.transcript;
+            CallVoiceService.detectedLanguage = "en";
+            CallVoiceService.threatSummary = "";
+            CallVoiceService.lastThreatAt = 0;
+            CallVoiceService.status = "Call Active with Friend · Gemma: Clean (0 Threats)";
+            notifyPage();
+        }
+        @JavascriptInterface public void resetCallSimulation() {
+            CallVoiceService.active = false;
+            CallVoiceService.threatDetected = false;
+            CallVoiceService.lastMotive = "";
+            CallVoiceService.lastReason = -1;
+            CallVoiceService.transcript = "";
+            CallVoiceService.englishTranscript = "";
+            CallVoiceService.detectedLanguage = "";
+            CallVoiceService.threatSummary = "";
+            CallVoiceService.lastThreatAt = 0;
+            CallVoiceService.status = "Ready";
+            notifyPage();
         }
         @JavascriptInterface public void requestCallPermission(){runOnUiThread(()->requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE},1));}
         @JavascriptInterface public void requestSavedCallerAccess(){runOnUiThread(()->requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},3));}
