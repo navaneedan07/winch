@@ -3,147 +3,178 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Risk Operations | Demo Bank (WINCH)</title>
+<title>Risk Operations | Demo Bank</title>
 <style>
   :root {
-    --navy:#0b2a4a; --navy2:#12395f; --blue:#1d5fbf; --bg:#f2f4f8; --card:#ffffff; --line:#e1e6ee; --ink:#0f1b2d; --mute:#5b6b82; --faint:#8a97ab;
-    --red:#b42318; --redbg:#fde3e1; --amber:#b54708; --amberbg:#fdf0cc; --green:#067647; --greenbg:#ddf5e7; --info:#175cd3; --infobg:#e3effe; --grey:#5b6b82; --greybg:#eef1f6;
+    --paper:#f4f6f5; --sheet:#ffffff; --rule:#d9dfdc; --rule-soft:#e8ecea;
+    --ink:#16231f; --muted:#5e6b66; --faint:#93a09a;
+    --brand:#17506e; --brand-soft:#e4edf1; --gold:#b88a2e;
+    --red:#b42318; --red-soft:#fbe9e7; --amber:#a8650b; --amber-soft:#fbf0dc; --green:#1e7b52; --green-soft:#e3f2ea;
+    --ui:"Avenir Next","Segoe UI","Helvetica Neue",Arial,sans-serif;
+    --serif:"Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;
   }
   * { box-sizing:border-box; }
-  html,body { margin:0; height:100%; }
-  body { background:var(--bg); color:var(--ink); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; }
-  .app { display:grid; grid-template-columns:232px minmax(0,1fr); min-height:100vh; }
-  /* sidebar */
-  aside { background:linear-gradient(180deg,var(--navy),#08203a); color:#cfdaec; padding:22px 16px; position:sticky; top:0; height:100vh; display:flex; flex-direction:column; }
-  .brand { display:flex; gap:11px; align-items:center; margin-bottom:26px; }
-  .logo { width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,#2f7be0,#0e7c86); display:grid; place-items:center; color:#fff; font-weight:800; letter-spacing:.5px; }
-  .brand b { display:block; color:#fff; font-size:15px; } .brand small { color:#8fa5c4; font-size:11.5px; }
-  nav a { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:9px; color:#cfdaec; text-decoration:none; margin-bottom:3px; font-weight:500; }
-  nav a.on { background:rgba(255,255,255,.1); color:#fff; } nav a i { width:8px; height:8px; border-radius:50%; background:#4d6f9c; display:inline-block; } nav a.on i { background:#4cc2c9; }
-  .side-foot { margin-top:auto; font-size:12px; color:#8fa5c4; border-top:1px solid rgba(255,255,255,.1); padding-top:14px; }
-  .side-foot b { color:#fff; display:block; }
-  /* main */
-  main { padding:0 26px 40px; min-width:0; }
-  .topbar { display:flex; justify-content:space-between; align-items:center; padding:18px 0 14px; gap:12px; flex-wrap:wrap; }
-  .topbar h1 { margin:0; font-size:22px; letter-spacing:-.2px; } .topbar small { color:var(--mute); }
-  .pill { display:inline-flex; gap:6px; align-items:center; padding:5px 12px; border-radius:99px; background:#fff; border:1px solid var(--line); color:var(--mute); font-size:12.5px; }
-  .dot { width:8px; height:8px; border-radius:50%; background:#12b76a; box-shadow:0 0 0 3px rgba(18,183,106,.18); }
-  button { font:inherit; background:#fff; border:1px solid var(--line); color:var(--ink); padding:8px 14px; border-radius:9px; cursor:pointer; font-weight:500; }
-  button:hover { border-color:var(--blue); color:var(--blue); } button.primary { background:var(--blue); color:#fff; border-color:var(--blue); } button.danger { background:#fff; color:var(--red); border-color:#f3c2be; }
-  /* KPIs */
-  .kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
-  .kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
-  .kpi small { color:var(--mute); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; }
-  .kpi .v { font-size:26px; font-weight:700; margin-top:4px; letter-spacing:-.4px; } .kpi .s { color:var(--faint); font-size:12px; }
-  .kpi.red .v { color:var(--red); } .kpi.amber .v { color:var(--amber); } .kpi.blue .v { color:var(--blue); } .kpi.green .v { color:var(--green); }
-  /* layout */
-  .cols { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:16px; align-items:start; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:16px; min-width:0; }
-  .card h2 { margin:0 0 12px; font-size:12px; font-weight:700; color:var(--mute); text-transform:uppercase; letter-spacing:.08em; }
-  .chip { display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
-  .red{background:var(--redbg);color:var(--red)} .amber{background:var(--amberbg);color:var(--amber)} .green{background:var(--greenbg);color:var(--green)} .info{background:var(--infobg);color:var(--info)} .grey{background:var(--greybg);color:var(--grey)}
-  table { width:100%; border-collapse:collapse; } th { text-align:left; font-size:11.5px; color:var(--faint); text-transform:uppercase; letter-spacing:.06em; padding:8px 10px; border-bottom:1px solid var(--line); font-weight:600; }
-  td { padding:11px 10px; border-bottom:1px solid #eef1f6; vertical-align:middle; } tr.row { cursor:pointer; } tr.row:hover td { background:#f7f9fc; } tr.sel td { background:#eaf2ff; }
-  .num { font-variant-numeric:tabular-nums; font-weight:600; }
-  .big { font-size:30px; font-weight:700; letter-spacing:-.5px; line-height:1.1; } .mute { color:var(--mute); } .faint { color:var(--faint); }
-  .bar { height:7px; border-radius:5px; background:#e8ecf3; overflow:hidden; } .bar i { display:block; height:100%; border-radius:5px; }
-  .flex { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .between { justify-content:space-between; }
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; } 
-  ul { margin:6px 0 0; padding-left:18px; } li { margin:4px 0; }
-  /* signals */
-  .sigs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-  .sig { border:1px solid var(--line); border-left:4px solid var(--line); border-radius:10px; padding:10px 12px; background:#fcfdff; min-width:0; }
-  .sig.t-red { border-left-color:#d92d20; background:#fffafa } .sig.t-amber { border-left-color:#f79009; background:#fffcf5 } .sig.t-green { border-left-color:#12b76a; } .sig.t-grey { border-left-color:#c3ccdb; }
-  .sig .id { font-weight:700; color:var(--faint); font-size:12px; margin-right:6px; } .sig .nm { font-weight:600; } .sig .ev { color:var(--mute); font-size:12.5px; margin:4px 0 6px; overflow-wrap:anywhere; } .sig .src { color:var(--faint); font-size:11.5px; }
-  /* timeline */
-  .tl { border-left:2px solid var(--line); margin-left:6px; padding-left:16px; } .tl div { position:relative; padding:5px 0; } .tl div:before { content:""; position:absolute; left:-23px; top:11px; width:10px; height:10px; border-radius:50%; background:var(--blue); border:2px solid #fff; box-shadow:0 0 0 1px var(--line); }
-  .tl b { font-variant-numeric:tabular-nums; color:var(--blue); margin-right:10px; }
-  .spark { display:flex; align-items:flex-end; gap:5px; height:54px; margin-top:6px; } .spark i { flex:1; border-radius:4px 4px 0 0; background:#c9d8f0; min-height:4px; } .spark i.r { background:#e8837a } .spark i.a { background:#f3bd62 } .spark i.g { background:#7fd1a4 }
-  .empty { color:var(--mute); text-align:center; padding:28px 10px; }
-  @media (max-width:1100px) { .app { grid-template-columns:1fr; } aside { display:none; } .cols { grid-template-columns:1fr; } .kpis { grid-template-columns:repeat(2,1fr); } .sigs,.grid2 { grid-template-columns:1fr; } }
+  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 var(--ui); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; }
+  :focus-visible { outline:2px solid var(--brand); outline-offset:2px; border-radius:3px; }
+
+  header { background:var(--paper); border-bottom:2px solid var(--gold); padding:16px 32px 14px; display:flex; align-items:flex-end; justify-content:space-between; gap:24px; }
+  header .lead { display:flex; flex-direction:column; gap:10px; min-width:0; }
+  .wordmark { font:600 24px/1 var(--serif); letter-spacing:-.2px; } .wordmark small { font:500 13px var(--ui); color:var(--muted); margin-left:12px; letter-spacing:0; }
+  .summary { color:var(--muted); font-size:14px; } .summary b { color:var(--ink); font-weight:600; font-size:15px; margin-right:2px; } .summary span { margin-right:24px; white-space:nowrap; }
+  .tools { display:flex; gap:14px; align-items:center; color:var(--muted); font-size:13px; flex-shrink:0; }
+  .live::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--green); margin-right:7px; }
+  .live.off::before { background:var(--faint); }
+  button { font:inherit; background:none; border:1px solid var(--rule); color:var(--ink); padding:7px 14px; border-radius:6px; cursor:pointer; }
+  button:hover { border-color:var(--brand); color:var(--brand); }
+  button.solid { background:var(--brand); border-color:var(--brand); color:#fff; } button.solid:hover { background:#10405a; color:#fff; }
+  button.link { border:none; padding:0; color:var(--brand); text-decoration:underline; text-underline-offset:3px; }
+
+  main { display:grid; grid-template-columns:352px minmax(0,1fr); gap:0; }
+  /* queue */
+  .queue { border-right:1px solid var(--rule); padding:22px 0 40px; position:sticky; top:0; align-self:start; height:calc(100vh - 2px); overflow-y:auto; }
+  .queue h2 { font:600 15px var(--ui); margin:0 24px 8px; } .queue h2 em { font-style:normal; color:var(--faint); font-weight:400; margin-left:6px; }
+  .qrow { display:grid; grid-template-columns:62px 1fr auto; gap:0 12px; align-items:baseline; padding:13px 24px; border-bottom:1px solid var(--rule-soft); cursor:pointer; border-left:3px solid transparent; }
+  .qrow:hover { background:#eef2f0; } .qrow.sel { background:var(--sheet); border-left-color:var(--gold); }
+  .qrow .t { color:var(--faint); font-size:13px; } .qrow .amt { font:600 19px var(--serif); } .qrow .who { grid-column:2; color:var(--muted); font-size:13px; } .qrow .dec { font-weight:600; font-size:13.5px; text-align:right; }
+  .red { color:var(--red) } .amber { color:var(--amber) } .green { color:var(--green) } .grey { color:var(--muted) }
+  /* case file */
+  .file { padding:26px 36px 60px; min-width:0; }
+  .sheet { background:var(--sheet); border:1px solid var(--rule); border-radius:4px; max-width:960px; padding:30px 34px 34px; }
+  .sheet > section { padding:24px 0; border-top:1px solid var(--rule-soft); } .sheet > section:first-child { padding-top:0; border-top:none; }
+  h3 { font:600 15px var(--ui); color:var(--brand); margin:0 0 12px; } h3 small { font-weight:400; color:var(--faint); margin-left:8px; font-size:13px; }
+  .head { display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; align-items:flex-end; }
+  .big { font:600 44px/1.05 var(--serif); letter-spacing:-.8px; } .sub { color:var(--muted); margin-top:6px; } .sub code { font:12.5px ui-monospace,Menlo,monospace; color:var(--faint); margin-left:8px; }
+  .decision { text-align:right; } .decision .word { font:600 30px/1 var(--serif); } .decision .meta { color:var(--muted); margin-top:6px; } .decision .meta b { color:var(--ink); font-size:20px; font-family:var(--serif); }
+  .codes { color:var(--faint); font-size:13px; margin-top:14px; max-width:78ch; }
+  /* ribbon */
+  .ribbon svg { width:100%; height:auto; display:block; overflow:visible; } .ribbon text { font:12px var(--ui); fill:var(--muted); } .ribbon .lbl-red { fill:var(--red); font-weight:600; } .ribbon .lbl-ink { fill:var(--ink); font-weight:600; }
+  .note { color:var(--muted); font-size:13.5px; margin:10px 0 0; max-width:80ch; }
+  /* verdict */
+  .verdict { display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:10px 36px; align-items:start; }
+  .vword { font:600 30px/1.05 var(--serif); } .vconf { color:var(--muted); margin-top:6px; } .vline { height:3px; background:var(--rule-soft); margin-top:12px; } .vline i { display:block; height:100%; }
+  .verdict ul { margin:0; padding-left:18px; max-width:62ch; } .verdict li { margin:0 0 6px; }
+  /* ledger */
+  table.ledger { width:100%; border-collapse:collapse; } .ledger th { text-align:left; font-weight:500; color:var(--faint); font-size:13px; padding:0 10px 8px 0; border-bottom:1px solid var(--rule); }
+  .ledger td { padding:11px 10px 11px 0; border-bottom:1px solid var(--rule-soft); vertical-align:top; } .ledger tr:last-child td { border-bottom:none; }
+  .ledger .id { width:44px; color:var(--faint); font-weight:600; } .ledger .nm { font-weight:600; } .ledger .ev { color:var(--muted); font-size:13.5px; margin-top:2px; max-width:56ch; } .ledger .src { color:var(--muted); font-size:13px; width:170px; }
+  .ledger .sc { width:140px; white-space:nowrap; text-align:right; } .meter { display:inline-flex; gap:3px; vertical-align:middle; margin-right:10px; } .meter i { width:9px; height:14px; background:var(--rule-soft); border-radius:1px; }
+  .ledger tr.on .nm { color:var(--ink); } .ledger tr.clear .nm { color:var(--muted); font-weight:500; } .ledger tr.na .nm { color:var(--faint); font-weight:400; font-style:italic; }
+  .mark { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:8px; } .mark.hollow { background:none !important; border:1.5px solid var(--faint); } .mark.dash { height:2px; border-radius:0; background:var(--faint); vertical-align:middle; }
+  /* consent slip */
+  .slip { border:1px dashed var(--rule); padding:14px 18px; margin-bottom:14px; background:#fbfcfb; } .slip .who { font-weight:600; } .slip .scope { color:var(--muted); font-size:13.5px; margin-top:3px; }
+  .events { list-style:none; margin:10px 0 0; padding:0; border-left:2px solid var(--rule); } .events li { padding:3px 0 3px 16px; position:relative; margin:0; } .events li b { color:var(--brand); display:inline-block; min-width:52px; font-weight:600; }
+  .events li::before { content:""; position:absolute; left:-6px; top:12px; width:10px; height:10px; border-radius:50%; background:var(--sheet); border:2px solid var(--brand); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px 40px; } .two ul { margin:0; padding-left:18px; } .two li { margin-bottom:5px; }
+  .empty { color:var(--muted); padding:70px 0; max-width:46ch; margin:0 auto; text-align:center; } .empty b { display:block; font:600 22px var(--serif); color:var(--ink); margin-bottom:8px; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  @media (max-width:1000px) { header { flex-direction:column; align-items:flex-start; } main { grid-template-columns:1fr; } .queue { position:static; height:auto; max-height:340px; border-right:none; border-bottom:1px solid var(--rule); } .file { padding:20px 14px; } .sheet { padding:22px 18px; } .verdict,.two { grid-template-columns:1fr; } .ledger .src { display:none; } }
+  @media (prefers-reduced-motion:no-preference) { .sheet { animation:settle .25s ease-out; } @keyframes settle { from { opacity:.6; } to { opacity:1; } } }
 </style>
 </head>
 <body>
-<div class="app">
-  <aside>
-    <div class="brand"><div class="logo">W</div><div><b>Risk Operations</b><small>Demo Bank &middot; WINCH</small></div></div>
-    <nav>
-      <a class="on" href="#"><i></i>Fraud overview</a>
-      <a href="#queue"><i></i>Case queue</a>
-      <a href="#signals"><i></i>Signals (13)</a>
-      <a href="#reports"><i></i>Customer reports</a>
-    </nav>
-    <div class="side-foot"><b>Analyst on duty</b>Simulated issuing bank. Reports are shared by customers with consent: flags and timings only, never audio or call text.</div>
-  </aside>
-  <main>
-    <div class="topbar">
-      <div><h1>Fraud overview</h1><small>Live view of payments protected by WINCH, with the Kekava call engine inside the customer's app</small></div>
-      <div class="flex"><button onclick="freshView()" title="Hide earlier cases for a clean demo">New demo view</button><button onclick="localStorage.removeItem('cutoff');refresh()">Show all</button><span class="pill"><span class="dot"></span><span id="live">connecting</span></span><span class="pill" id="clock"></span></div>
-    </div>
-    <div class="kpis" id="kpis"></div>
-    <div class="cols">
-      <div>
-        <div class="card" id="queue"><h2>Case queue</h2><div id="cases"></div></div>
-        <div class="card"><h2>Risk index of recent payments</h2><div class="spark" id="spark"></div></div>
-      </div>
-      <div id="detail"><div class="card empty">No cases yet. Waiting for the bank app&hellip;</div></div>
-    </div>
-  </main>
-</div>
+<header>
+  <div class="lead"><div class="wordmark">Risk Operations<small>Demo Bank, protected by WINCH</small></div><div class="summary" id="summary"></div></div>
+  <div class="tools"><button onclick="freshView()">Start a new view</button><button class="link" onclick="localStorage.removeItem('cutoff');refresh()">Show all</button><span class="live" id="live">Connecting</span><span id="clock"></span></div>
+</header>
+<main>
+  <nav class="queue" aria-label="Cases"><h2>Cases<em id="count"></em></h2><div id="cases"></div></nav>
+  <div class="file" id="detail"><div class="sheet"><div class="empty"><b>No cases yet</b>When a customer's payment is held, it appears here with the call, the 13 signals and anything the customer chooses to share.</div></div></div>
+</main>
 <script>
 let token=null, selected=null, last=[];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const inr=n=>n==null?"":"₹"+Number(n).toLocaleString("en-IN");
-const decision=c=>c.recommendation==="INTERVENE"?["Frozen","red"]:c.recommendation==="WARN"?["Suspended","amber"]:["Allowed","green"];
-const verdictTone=a=>!a?"grey":a.label==="LIKELY SCAMMER"?"red":a.label==="SUSPICIOUS CALLER"?"amber":a.label==="NO CALL"?"grey":"green";
-const barColor=n=>n>=70?"#d92d20":n>=40?"#f79009":"#12b76a";
-const statusChip=s=>`<span class="chip ${s==="TRIGGERED"?"red":s==="CLEAR"?"green":"grey"}">${s==="TRIGGERED"?"Triggered":s==="CLEAR"?"Clear":"Unavailable"}</span>`;
+const dec=c=>c.recommendation==="INTERVENE"?["Frozen","red"]:c.recommendation==="WARN"?["Suspended","amber"]:["Allowed","green"];
+const vtone=a=>!a?"grey":a.label==="LIKELY SCAMMER"?"red":a.label==="SUSPICIOUS CALLER"?"amber":a.label==="NO CALL"?"grey":"green";
+const vtext=a=>!a?"":a.label==="LIKELY SCAMMER"?"Likely scammer":a.label==="SUSPICIOUS CALLER"?"Suspicious caller":a.label==="NO CALL"?"No call":"No scam signs";
+const col=t=>`var(--${t==="grey"?"muted":t})`;
+const human=s=>String(s||"").replace(/^MOCK_/,"").replace(/_/g," ").toLowerCase().replace(/^./,m=>m.toUpperCase());
+const dur=s=>s>=60?`${Math.floor(s/60)} min ${s%60} s`:`${s} s`;
 async function login(){try{const r=await fetch("/api/v1/auth/demo-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:"ANALYST"})});token=(await r.json()).access_token}catch(e){}}
 async function mark(id,label){await fetch(`/api/v1/cases/${id}/feedback`,{method:"POST",headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:JSON.stringify({outcome_label:label,notes:"Marked from the risk console"})});refresh()}
-function kpis(){
-  const frozen=last.filter(c=>c.recommendation==="INTERVENE"), susp=last.filter(c=>c.recommendation==="WARN");
-  const scam=last.filter(c=>c.caller_assessment&&c.caller_assessment.label==="LIKELY SCAMMER");
-  const reps=last.reduce((n,c)=>n+(c.customer_reports||[]).length,0), auth=last.filter(c=>c.authority_report).length;
-  const cards=[["Open cases",last.length,"in this view","blue"],["Money held back",inr(frozen.reduce((s,c)=>s+(c.amount||0),0)),frozen.length+" payments frozen","red"],["Suspended",susp.length,"awaiting the customer","amber"],["Likely scammers",scam.length,"caller verdicts","red"],["Consented reports",reps,auth+" sent toward 1930 / cybercrime.gov.in","green"]];
-  document.getElementById("kpis").innerHTML=cards.map(([t,v,s,c])=>`<div class="kpi ${c}"><small>${t}</small><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+
+function summary(){
+  const fr=last.filter(c=>c.recommendation==="INTERVENE"), su=last.filter(c=>c.recommendation==="WARN");
+  const sc=last.filter(c=>c.caller_assessment&&c.caller_assessment.label==="LIKELY SCAMMER").length;
+  const rp=last.reduce((n,c)=>n+(c.customer_reports||[]).length,0);
+  document.getElementById("summary").innerHTML=`<span><b>${inr(fr.reduce((s,c)=>s+(c.amount||0),0))}</b> held back</span><span><b>${fr.length}</b> frozen</span><span><b>${su.length}</b> suspended</span><span><b>${sc}</b> likely scammer${sc===1?"":"s"}</span><span><b>${rp}</b> shared report${rp===1?"":"s"}</span>`;
+  document.getElementById("count").textContent=last.length?` ${last.length}`:"";
 }
 function queue(){
-  document.getElementById("cases").innerHTML=last.length?`<table><tr><th>Time</th><th>Amount</th><th>Caller</th><th>Decision</th><th>Risk</th></tr>`+last.map(c=>{const [d,col]=decision(c),a=c.caller_assessment;
-    return `<tr class="row ${c.case_id===selected?"sel":""}" onclick="selected='${c.case_id}';render()"><td class="faint">${esc(c.created_ist)}</td><td class="num">${inr(c.amount)}</td><td>${a?`<span class="chip ${verdictTone(a)}">${esc(a.label==="LIKELY SCAMMER"?"Likely scammer":a.label==="SUSPICIOUS CALLER"?"Suspicious":a.label==="NO CALL"?"No call":"No signs")}</span>`:""}</td><td><span class="chip ${col}">${d}</span></td><td class="num">${c.risk_index??"-"}</td></tr>`}).join("")+`</table>`:'<div class="empty">No cases</div>';
-  const recent=last.slice(0,14).reverse();
-  document.getElementById("spark").innerHTML=recent.map(c=>`<i class="${c.risk_index>=75?"r":c.risk_index>=45?"a":"g"}" style="height:${Math.max(6,c.risk_index||0)}%" title="${inr(c.amount)} risk ${c.risk_index}"></i>`).join("");
+  document.getElementById("cases").innerHTML=last.length?last.map(c=>{const [d,t]=dec(c),a=c.caller_assessment;
+    return `<div class="qrow ${c.case_id===selected?"sel":""}" tabindex="0" role="button" onclick="pick('${c.case_id}')" onkeydown="if(event.key==='Enter')pick('${c.case_id}')"><span class="t">${esc(c.created_ist)}</span><span class="amt">${inr(c.amount)}</span><span class="dec ${t}">${d}</span><span class="who">${esc(vtext(a)||"No call details")}</span></div>`}).join(""):'<div class="note" style="padding:8px 24px">No cases in this view.</div>';
 }
+function pick(id){selected=id;render()}
+
+/* The call ribbon: the call as a bar, with each thing that happened placed at the moment it happened. */
+function ribbon(c){
+  const cc=c.call_context||{}, rep=(c.customer_reports||[]).slice(-1)[0], tl=rep?(rep.report.timeline||[]):[];
+  let ev=[], total=cc.duration_s||0, callLen=cc.duration_s||0, fromReport=false;
+  if(tl.length){fromReport=true;
+    tl.forEach(e=>{const m=/^\+(\d+)s$/.exec(e.t||"");if(!m)return;const t=+m[1],x=e.event||"";let k=null,l=x;
+      if(/^Scam sign/.test(x)){k="sign";l=x.replace("Scam sign: ","")}else if(/Kekava heard/.test(x)){k="heard";l="Caller heard"}else if(/Kekava started/.test(x)){k="listen";l="Kekava listening"}
+      else if(/^Payment started/.test(x)){k="pay";l="Payment started"}else if(/frozen/i.test(x)){k="freeze";l="Frozen"}else if(/^Call ended/.test(x)){k="end";l="Call ended"}
+      if(k)ev.push({t,k,l})});
+    const ended=ev.find(e=>e.k==="end"); if(ended)callLen=ended.t; total=Math.max(total,...ev.map(e=>e.t),callLen);
+  } else if(cc.state&&cc.state!=="UNKNOWN"&&cc.content&&cc.content!=="NOT_REPORTED"){
+    const pay=callLen+(cc.ended_ago_s||0); total=pay;
+    if(cc.since_sign_s!=null&&callLen) ev.push({t:Math.max(0,callLen-cc.since_sign_s),k:"sign",l:"Last scam sign"});
+    ev.push({t:pay,k:"pay",l:"Payment started"}); if(c.recommendation==="INTERVENE") ev.push({t:pay,k:"freeze",l:"Frozen"});
+  }
+  if(!ev.length) return `<p class="note">No call was linked to this payment.</p>`;
+  total=Math.max(total,10)*1.06; const W=880,P=14,x=t=>P+(t/total)*(W-2*P);
+  // markers of the same kind that sit almost on top of each other become one marker with a count
+  const merged=[]; ev.slice().sort((a,b)=>a.t-b.t).forEach(e=>{const p=merged.find(m=>m.k===e.k&&(e.k==="pay"||e.k==="freeze"||e.k==="sign")&&Math.abs(x(m.t)-x(e.t))<140&&(e.k!=="sign"||m.l===e.l));if(p)p.n=(p.n||1)+1;else merged.push({...e,n:1})});
+  const signs=merged.filter(e=>e.k==="sign").length, Y=44+Math.min(signs,3)*20, H=Y+134;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Timeline of the call and the payment">`;
+  s+=`<rect x="${x(0)}" y="${Y-6}" width="${Math.max(4,x(callLen)-x(0))}" height="12" rx="2" fill="var(--brand)" opacity=".85"/>`;
+  s+=`<text x="${x(0)}" y="${Y+30}">Call answered</text>`;
+  const step=total>240?60:total>90?30:total>40?10:5; for(let t=step;t<=total;t+=step){s+=`<line x1="${x(t)}" x2="${x(t)}" y1="${Y+8}" y2="${Y+13}" stroke="var(--faint)"/><text x="${x(t)}" y="${Y+28}" text-anchor="middle" fill="var(--faint)">${t>=60?Math.floor(t/60)+" min"+(t%60?" "+t%60+" s":""):t+" s"}</text>`}
+  let up=0; merged.forEach(e=>{const X=x(e.t),cnt=e.n>1?` (${e.n})`:"";
+    if(e.k==="sign"){const h=26+(up%3)*20;up++;s+=`<line x1="${X}" x2="${X}" y1="${Y-h}" y2="${Y-6}" stroke="var(--red)" stroke-width="2"/><circle cx="${X}" cy="${Y-h}" r="4" fill="var(--red)"/><text class="lbl-red" x="${X+8}" y="${Y-h+4}">${esc(e.l)}${cnt}</text>`}
+    else if(e.k==="heard"||e.k==="listen"){s+=`<line x1="${X}" x2="${X}" y1="${Y-6}" y2="${Y-18}" stroke="var(--muted)"/>`}
+    else if(e.k==="pay"){s+=`<path d="M${X} ${Y+40} l8 8 l-8 8 l-8 -8 z" fill="var(--gold)"/><text class="lbl-ink" x="${Math.min(X,W-70)}" y="${Y+76}" text-anchor="middle">${esc(e.l)}${cnt}</text>`}
+    else if(e.k==="freeze"){s+=`<rect x="${X-6}" y="${Y+86}" width="12" height="12" fill="var(--red)"/><text class="lbl-red" x="${Math.min(X,W-50)}" y="${Y+116}" text-anchor="middle">Frozen${cnt}</text>`}
+    else if(e.k==="end"){s+=`<line x1="${X}" x2="${X}" y1="${Y-14}" y2="${Y+14}" stroke="var(--ink)" stroke-width="2"/><text x="${X+6}" y="${Y-16}">Call ended</text>`}});
+  s+=`</svg>`;
+  return `<div class="ribbon">${s}</div><p class="note">${fromReport?"Drawn from the report the customer chose to share.":"Drawn from the signals the bank received with the payment. The customer has not shared a report, so only the last scam sign is known."}${callLen?` The call ran ${dur(callLen)}.`:""}</p>`;
+}
+
+function ledger(c){
+  const rows=(c.signal_board||[]).map(b=>{const on=b.status==="TRIGGERED",cl=b.status==="CLEAR",sc=b.score||0,t=sc>=70?"red":"amber";
+    const filled=on?Math.max(1,Math.ceil(sc/20)):0, mk=on?`<span class="mark" style="background:${col(t)}"></span>`:cl?`<span class="mark hollow"></span>`:`<span class="mark dash"></span>`;
+    const meter=`<span class="meter">${[1,2,3,4,5].map(i=>`<i style="${i<=filled?`background:${col(t)}`:""}"></i>`).join("")}</span>`;
+    return `<tr class="${on?"on":cl?"clear":"na"}"><td class="id">${esc(b.id)}</td><td>${mk}<span class="nm">${esc(b.name)}</span><div class="ev">${esc(b.evidence)}</div></td><td class="src">${esc(b.source)}</td><td class="sc">${on?meter+`<b class="${t}">${sc}</b>`:`<span class="mute" style="color:var(--faint)">${cl?"Clear":"Not available"}</span>`}</td></tr>`}).join("");
+  return `<table class="ledger"><tr><th></th><th>Signal</th><th>Source</th><th style="text-align:right">Score</th></tr>${rows}</table>`;
+}
+
 function detail(){
-  const c=last.find(x=>x.case_id===selected)||last[0]; if(!c) return; selected=c.case_id;
-  const [d,col]=decision(c), a=c.caller_assessment||{}, f=c.kekava_flags||{}, conf=a.confidence||0;
-  const board=(c.signal_board||[]).map(b=>{const t=b.status==="TRIGGERED"?(b.score>=70?"t-red":"t-amber"):b.status==="CLEAR"?"t-green":"t-grey";
-    return `<div class="sig ${t}"><div class="flex between"><span><span class="id">${esc(b.id)}</span><span class="nm">${esc(b.name)}</span></span>${statusChip(b.status)}</div><div class="ev">${esc(b.evidence)}</div>${b.status==="TRIGGERED"?`<div class="bar"><i style="width:${b.score}%;background:${barColor(b.score)}"></i></div>`:""}<div class="flex between src"><span>${esc(b.source)}</span><span>score ${b.score}</span></div></div>`}).join("");
-  const reps=c.customer_reports||[];
-  const timeline=reps.length?(reps[reps.length-1].report.timeline||[]):[];
-  const repHtml=reps.length?reps.map(r=>{const rep=r.report||{},cs=rep.call_summary||{};return `<div style="margin-bottom:14px"><div class="flex"><b>Shared at ${esc(r.at_ist)} IST</b><span class="chip green">Consent recorded</span>${(r.consent.scope||[]).map(s=>`<span class="chip info">${esc(s)}</span>`).join("")}</div>
-    <div class="mute" style="margin-top:8px">${Object.entries(cs).map(([k,v])=>`${esc(k.replace(/_/g," "))}: <b>${esc(Array.isArray(v)?v.join("; "):v)}</b>`).join(" &nbsp;&middot;&nbsp; ")}</div>
-    ${(rep.actions_taken||[]).length?`<div class="mute" style="margin-top:6px">Customer actions: ${rep.actions_taken.map(esc).join("; ")}</div>`:""}</div>`}).join(""):'<div class="mute">No report shared yet. Sharing is the customer\'s choice.</div>';
-  const acts=(c.protective_actions||[]).map(p=>`<li><b>${esc(p.action.replace("MOCK_","").replace(/_/g," ").toLowerCase().replace(/^./,m=>m.toUpperCase()))}</b> <span class="faint">${esc(p.at_ist)} IST, simulated</span></li>`).join("");
-  document.getElementById("detail").innerHTML=`
-  <div class="card"><div class="flex between"><div><div class="faint" style="font-size:12px">Case ${esc(c.case_id)} &middot; ${esc(c.transaction_id)}</div><div class="big" style="margin-top:4px">${inr(c.amount)}</div><div class="mute">to ${esc(c.beneficiary_id)}</div></div>
-    <div style="text-align:right"><span class="chip ${col}" style="font-size:14px;padding:5px 16px">${d}</span><div class="mute" style="margin-top:8px">Risk index <b style="font-size:20px;color:var(--ink)">${c.risk_index}</b> / 100</div></div></div>
-    <div class="faint" style="margin-top:10px;font-size:12.5px">${(c.reason_codes||[]).map(r=>esc(r.replace(/_/g," ").toLowerCase())).join(" &middot; ")}</div></div>
-  <div class="card"><h2>Is the caller a scammer?</h2><div class="flex between"><div class="big" style="font-size:24px;color:var(--${verdictTone(a)==="red"?"red":verdictTone(a)==="amber"?"amber":"green"})">${esc(a.label||"-")}</div><span class="chip ${verdictTone(a)}">${conf}% confidence</span></div>
-    <div class="bar" style="margin:10px 0"><i style="width:${conf}%;background:${barColor(conf)}"></i></div><ul>${(a.basis||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-    <div class="faint" style="margin-top:8px;font-size:12px">Call content from the Kekava call engine and the bank's own EWS, combined.</div></div>
-  <div class="card" id="signals"><h2>The 13 signals: Kekava call engine + bank EWS</h2><div class="sigs">${board}</div></div>
-  <div class="grid2">
-    <div class="card"><h2>Call engine flags</h2><div class="flex" style="gap:8px"><span class="chip ${f.on_active_call_with_stranger?"amber":"grey"}">On a call</span><span class="chip ${f.asked_for_otp_or_remote_app?"red":"grey"}">OTP or remote app asked</span><span class="chip ${f.pressured_or_threatened?"red":"grey"}">Pressure or threats</span></div><div class="mute" style="margin-top:10px;font-size:12.5px">${esc(f.customer_note||"")}</div></div>
-    <div class="card"><h2>Bank actions and authorities</h2><ul>${acts||'<li class="mute">None yet</li>'}</ul><div style="margin-top:10px">${c.authority_report?`<span class="chip info">1930 + cybercrime.gov.in pack prepared</span> <b>${esc(c.authority_report.reference)}</b> <span class="faint">${esc(c.authority_report.at_ist)} IST. The customer files it.</span>`:'<span class="mute">No authority report prepared</span>'}</div></div>
-  </div>
-  <div class="card" id="reports"><h2>Reports shared with the risk team (customer consent)</h2>${repHtml}${timeline.length?`<h2 style="margin-top:14px">Call timeline</h2><div class="tl">${timeline.map(t=>`<div><b>${esc(t.t)}</b>${esc(t.event)}</div>`).join("")}</div>`:""}</div>
-  <div class="card"><h2>Analyst outcome</h2><div class="flex"><button class="primary" onclick="mark('${c.case_id}','CONFIRMED_SCAM')">Confirm scam</button><button onclick="mark('${c.case_id}','FALSE_POSITIVE')">False alarm</button><span class="mute">Status: ${esc(c.status)}</span></div></div>`;
+  const c=last.find(x=>x.case_id===selected)||last[0]; if(!c){document.getElementById("detail").innerHTML='<div class="sheet"><div class="empty"><b>No cases yet</b>When a customer\'s payment is held, it appears here with the call, the 13 signals and anything the customer chooses to share.</div></div>';return}
+  selected=c.case_id; const [d,t]=dec(c),a=c.caller_assessment||{},f=c.kekava_flags||{},conf=a.confidence||0,vt=vtone(a),reps=c.customer_reports||[];
+  const trig=(c.signal_board||[]).filter(b=>b.status==="TRIGGERED").length;
+  const rep=reps.length?reps.map(r=>{const R=r.report||{},cs=R.call_summary||{};return `<div class="slip"><div class="who">Shared by the customer at ${esc(r.at_ist)} IST</div><div class="scope">Consent recorded for ${esc((r.consent.scope||[]).join(", ")||"the items below")}.</div>
+      <div class="scope" style="margin-top:8px;color:var(--ink)">${Object.entries(cs).map(([k,v])=>`${esc(k.replace(/_/g," "))}: <b>${esc(Array.isArray(v)?v.join("; "):v)}</b>`).join("<br>")}</div>${(R.actions_taken||[]).length?`<div class="scope" style="margin-top:8px">Actions the customer took: ${R.actions_taken.map(esc).join("; ")}.</div>`:""}</div>`}).join(""):'<p class="note" style="margin:0">The customer has not shared a report. Sharing is their choice, and nothing is sent without their consent.</p>';
+  const tlist=reps.length?(reps[reps.length-1].report.timeline||[]):[];
+  const acts=(c.protective_actions||[]).map(p=>`<li>${esc(human(p.action))}<span style="color:var(--faint)"> at ${esc(p.at_ist)} IST, simulated</span></li>`).join("");
+  document.getElementById("detail").innerHTML=`<div class="sheet">
+  <section><div class="head"><div><div class="big">${inr(c.amount)}</div><div class="sub">to ${esc(c.beneficiary_id)}<code>${esc(c.case_id)}</code></div></div>
+    <div class="decision"><div class="word ${t}">${d}</div><div class="meta">Risk <b>${c.risk_index}</b> of 100</div></div></div>
+    <div class="codes">${(c.reason_codes||[]).map(r=>esc(r.replace(/_/g," ").toLowerCase())).join(", ")}</div></section>
+  <section><h3>The call<small>When things happened</small></h3>${ribbon(c)}</section>
+  <section><h3>Is the caller a scammer?</h3><div class="verdict"><div><div class="vword ${vt}">${esc(vtext(a)||"No verdict")}</div><div class="vconf">${conf}% confidence</div><div class="vline"><i style="width:${conf}%;background:${col(vt)}"></i></div></div>
+    <div><ul>${(a.basis||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul><p class="note" style="margin-top:8px">Call content from the Kekava call engine, and the bank's own early-warning signals, taken together.</p></div></div></section>
+  <section><h3>The 13 signals<small>${trig} triggered</small></h3>${ledger(c)}</section>
+  <section><h3>What the call engine reported</h3><div class="row"><span>On a call: <b>${f.on_active_call_with_stranger?"yes":"no"}</b></span><span>Asked for an OTP or remote app: <b class="${f.asked_for_otp_or_remote_app?"red":""}">${f.asked_for_otp_or_remote_app?"yes":"no"}</b></span><span>Pressure or threats: <b class="${f.pressured_or_threatened?"red":""}">${f.pressured_or_threatened?"yes":"no"}</b></span></div>${f.customer_note?`<p class="note">${esc(f.customer_note)}</p>`:""}</section>
+  <section><h3>Reports from the customer</h3>${rep}${tlist.length?`<ul class="events">${tlist.map(e=>`<li><b>${esc(e.t)}</b>${esc(e.event)}</li>`).join("")}</ul>`:""}</section>
+  <section class="two"><div><h3>Bank actions</h3><ul>${acts||'<li style="color:var(--faint)">None yet</li>'}</ul></div><div><h3>Report to the authorities</h3>${c.authority_report?`<p style="margin:0">A report pack for 1930 and cybercrime.gov.in was prepared at ${esc(c.authority_report.at_ist)} IST. Reference <b>${esc(c.authority_report.reference)}</b>. The customer files it.</p>`:'<p class="note" style="margin:0">No report pack prepared.</p>'}</div></section>
+  <section><h3>Your decision</h3><div class="row"><button class="solid" onclick="mark('${c.case_id}','CONFIRMED_SCAM')">Confirm scam</button><button onclick="mark('${c.case_id}','FALSE_POSITIVE')">Mark as false alarm</button><span class="note" style="margin:0">Case status: ${esc(c.status)}</span></div></section></div>`;
 }
-function render(){kpis();queue();detail()}
+function render(){summary();queue();detail()}
 function freshView(){localStorage.setItem("cutoff",new Date().toISOString().slice(0,19));selected=null;refresh()}
 async function refresh(){
-  try{const r=await fetch("/api/v1/console/cases?limit=30");last=await r.json();const cut=localStorage.getItem("cutoff");if(cut)last=last.filter(c=>(c.created_utc||"")>=cut);document.getElementById("live").textContent="Live";render()}
-  catch(e){document.getElementById("live").textContent="Offline"}
+  const live=document.getElementById("live");
+  try{const r=await fetch("/api/v1/console/cases?limit=30");last=await r.json();const cut=localStorage.getItem("cutoff");if(cut)last=last.filter(c=>(c.created_utc||"")>=cut);live.textContent="Live";live.className="live";render()}
+  catch(e){live.textContent="Offline";live.className="live off"}
   document.getElementById("clock").textContent=new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";
 }
 login().then(refresh);setInterval(refresh,2000);
