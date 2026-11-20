@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="winchBg" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6B3CFF" />
+      <stop offset="100%" stop-color="#4B1CD6" />
+    </linearGradient>
+    <linearGradient id="winchWing" x1="20" y1="36" x2="96" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#ECE7FF" />
+    </linearGradient>
+    <linearGradient id="winchCrease" x1="56" y1="54" x2="78" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CFC5FF" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#winchBg)" />
+  <path
+    d="M19.5 48.5C15.8 40.2 22.8 33.4 31.8 36.2C41.4 39.2 48.2 48.4 55.2 55.6C58.2 58.6 61.8 58.6 64.8 55.6C71.8 48.4 78.6 39.2 88.2 36.2C97.2 33.4 104.2 40.2 100.5 48.5C94.8 61.5 85.4 73.6 78.6 81.4C73.9 86.8 67.1 84.8 63.4 79.4C61.2 76.2 58.8 76.2 56.6 79.4C52.9 84.8 46.1 86.8 41.4 81.4C34.6 73.6 25.2 61.5 19.5 48.5Z"
+    fill="url(#winchWing)"
+  />
+  <path
+    d="M55.4 55.8C58.4 58.8 62.0 58.8 65.0 55.8L78.4 81.4C73.7 86.6 67.1 84.6 63.4 79.4C61.2 76.2 58.8 76.2 56.6 79.4L55.4 55.8Z"
+    fill="url(#winchCrease)"
+  />
+</svg>

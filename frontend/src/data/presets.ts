@@ -1,0 +1,180 @@
+import { SignalPayload } from "../api";
+
+export type FormPayload = Omit<SignalPayload, "transaction_id" | "idempotency_key">;
+
+export interface PresetConfig {
+  key: string;
+  shortLabel: string;
+  label: string;
+  desc: string;
+  badge: "HIGH" | "MEDIUM" | "LOW" | "EDGE";
+  accent: "rose" | "orange" | "amber" | "emerald" | "cyan";
+  payload: FormPayload;
+}
+
+/**
+ * Curated Buildathon scenario presets exercising coercion holds, same-call allowance,
+ * high-velocity warnings, and explicit UNKNOWN device signal preservation.
+ */
+export const PRESET_LIST: PresetConfig[] = [
+  {
+    key: "A",
+    shortLabel: "A: Digital Arrest",
+    label: "A: Digital Arrest + OTP Call",
+    desc: "Active VoIP/Call + new payee (8m) + OTP requested during call",
+    badge: "HIGH",
+    accent: "rose",
+    payload: {
+      customer_id: "CUS-1001",
+      beneficiary_id: "BEN-NEW-901",
+      amount: 45000,
+      currency: "INR",
+      call_state: "ACTIVE",
+      payment_started_during_call: "TRUE",
+      screen_share_or_remote_access: "FALSE",
+      signal_freshness_seconds: 2,
+      is_new_beneficiary: true,
+      beneficiary_age_minutes: 8,
+      otp_requested_during_call: true,
+      recent_limit_change: false,
+      attempts_last_10_minutes: 2,
+      amount_deviation_score: 0.92,
+      simulated_dot_fri_risk: "HIGH",
+      signal_source: "SIMULATED",
+    },
+  },
+  {
+    key: "B",
+    shortLabel: "B: Screen-Share KYC",
+    label: "B: Screen-Share KYC Scam",
+    desc: "Active remote-access screen share + sudden limit increase",
+    badge: "HIGH",
+    accent: "orange",
+    payload: {
+      customer_id: "CUS-1002",
+      beneficiary_id: "BEN-KYC-402",
+      amount: 32000,
+      currency: "INR",
+      call_state: "ACTIVE",
+      payment_started_during_call: "TRUE",
+      screen_share_or_remote_access: "TRUE",
+      signal_freshness_seconds: 3,
+      is_new_beneficiary: true,
+      beneficiary_age_minutes: 15,
+      otp_requested_during_call: true,
+      recent_limit_change: true,
+      attempts_last_10_minutes: 3,
+      amount_deviation_score: 0.85,
+      simulated_dot_fri_risk: "MEDIUM",
+      signal_source: "SIMULATED",
+    },
+  },
+  {
+    key: "D_CALL",
+    shortLabel: "Same-Call ₹500",
+    label: "Same-Call Counterexample: ₹500 Known Payee",
+    desc: "Active call kept ON — routine ₹500 transfer to saved payee passes cleanly (ALLOW)",
+    badge: "LOW",
+    accent: "emerald",
+    payload: {
+      customer_id: "CUS-1004",
+      beneficiary_id: "BEN-FAMILY-01",
+      amount: 500,
+      currency: "INR",
+      call_state: "ACTIVE",
+      payment_started_during_call: "TRUE",
+      screen_share_or_remote_access: "FALSE",
+      signal_freshness_seconds: 1,
+      is_new_beneficiary: false,
+      beneficiary_age_minutes: 25000,
+      otp_requested_during_call: false,
+      recent_limit_change: false,
+      attempts_last_10_minutes: 1,
+      amount_deviation_score: 0.08,
+      simulated_dot_fri_risk: "NONE",
+      signal_source: "SIMULATED",
+    },
+  },
+  {
+    key: "C",
+    shortLabel: "C: High Velocity",
+    label: "C: High-Velocity Anomaly",
+    desc: "No call detected, repeated attempts + unusual deviation",
+    badge: "MEDIUM",
+    accent: "amber",
+    payload: {
+      customer_id: "CUS-1003",
+      beneficiary_id: "BEN-VEL-303",
+      amount: 18500,
+      currency: "INR",
+      call_state: "INACTIVE",
+      payment_started_during_call: "FALSE",
+      screen_share_or_remote_access: "FALSE",
+      signal_freshness_seconds: 4,
+      is_new_beneficiary: true,
+      beneficiary_age_minutes: 45,
+      otp_requested_during_call: false,
+      recent_limit_change: false,
+      attempts_last_10_minutes: 4,
+      amount_deviation_score: 0.78,
+      simulated_dot_fri_risk: "NONE",
+      signal_source: "SIMULATED",
+    },
+  },
+  {
+    key: "D",
+    shortLabel: "D: Normal Payee",
+    label: "D: Normal Known Payee",
+    desc: "Ordinary low-risk payment — passes cleanly with zero friction",
+    badge: "LOW",
+    accent: "emerald",
+    payload: {
+      customer_id: "CUS-1004",
+      beneficiary_id: "BEN-FAMILY-01",
+      amount: 1200,
+      currency: "INR",
+      call_state: "INACTIVE",
+      payment_started_during_call: "FALSE",
+      screen_share_or_remote_access: "FALSE",
+      signal_freshness_seconds: 1,
+      is_new_beneficiary: false,
+      beneficiary_age_minutes: 25000,
+      otp_requested_during_call: false,
+      recent_limit_change: false,
+      attempts_last_10_minutes: 1,
+      amount_deviation_score: 0.12,
+      simulated_dot_fri_risk: "NONE",
+      signal_source: "SIMULATED",
+    },
+  },
+  {
+    key: "EDGE_UNKNOWN",
+    shortLabel: "Edge: Unknown",
+    label: "Edge: Unknown Call Signal",
+    desc: "Proves missing call state stays UNKNOWN & lowers signal_coverage",
+    badge: "EDGE",
+    accent: "cyan",
+    payload: {
+      customer_id: "CUS-1005",
+      beneficiary_id: "BEN-NEW-555",
+      amount: 22000,
+      currency: "INR",
+      call_state: "UNKNOWN",
+      payment_started_during_call: "UNKNOWN",
+      screen_share_or_remote_access: "FALSE",
+      signal_freshness_seconds: 95,
+      is_new_beneficiary: true,
+      beneficiary_age_minutes: 12,
+      otp_requested_during_call: false,
+      recent_limit_change: false,
+      attempts_last_10_minutes: 2,
+      amount_deviation_score: 0.74,
+      simulated_dot_fri_risk: "NONE",
+      signal_source: "SIMULATED",
+    },
+  },
+];
+
+export const PRESETS: Record<string, PresetConfig> = Object.fromEntries(
+  PRESET_LIST.map((p) => [p.key, p])
+);

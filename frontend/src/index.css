@@ -1,0 +1,227 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root,
+[data-sakura-theme="sakura-day"] {
+  --sakura-canvas: #fff7fa;
+  --sakura-surface: rgba(255, 255, 255, 0.84);
+  --sakura-elevated: rgba(255, 249, 252, 0.94);
+  --sakura-subtle: #fceef4;
+  --sakura-border: rgba(224, 79, 123, 0.17);
+  --sakura-border-strong: rgba(91, 40, 238, 0.28);
+  --sakura-ink: #1e1624;
+  --sakura-muted: #67586c;
+  --sakura-rose: #e04f7b;
+  --sakura-blush: #f9b4c9;
+  --sakura-violet: #5b28ee;
+  --sakura-cyan: #0891b2;
+  --sakura-emerald: #0f9b6e;
+  --sakura-amber: #c97d10;
+  --sakura-danger: #dc2626;
+  --sakura-shadow: 0 22px 48px -28px rgba(108, 34, 78, 0.22);
+}
+
+[data-sakura-theme="sakura-night"] {
+  --sakura-canvas: #120b18;
+  --sakura-surface: rgba(28, 17, 38, 0.82);
+  --sakura-elevated: rgba(36, 22, 48, 0.94);
+  --sakura-subtle: #251633;
+  --sakura-border: rgba(244, 114, 182, 0.22);
+  --sakura-border-strong: rgba(139, 92, 246, 0.42);
+  --sakura-ink: #fdf2f8;
+  --sakura-muted: #c4b5cd;
+  --sakura-rose: #f472b6;
+  --sakura-blush: #831843;
+  --sakura-violet: #8b5cf6;
+  --sakura-cyan: #22d3ee;
+  --sakura-emerald: #34d399;
+  --sakura-amber: #fbbf24;
+  --sakura-danger: #f87171;
+  --sakura-shadow: 0 26px 60px -24px rgba(0, 0, 0, 0.88);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--sakura-canvas);
+    color: var(--sakura-ink);
+    overflow-x: hidden;
+  }
+
+  .font-editorial {
+    font-family: var(--font-serif);
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sakura-surface {
+  background: radial-gradient(circle at 12% 10%, rgba(249, 180, 201, 0.28), transparent 44%),
+    radial-gradient(circle at 88% 14%, rgba(91, 40, 238, 0.08), transparent 40%),
+    var(--sakura-canvas);
+  color: var(--sakura-ink);
+  transition: background-color 0.28s ease, color 0.28s ease;
+}
+
+.sakura-card {
+  background: var(--sakura-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--sakura-border);
+  box-shadow: var(--sakura-shadow);
+}
+
+.sakura-card-elevated {
+  background: var(--sakura-elevated);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--sakura-border-strong);
+  box-shadow: var(--sakura-shadow);
+}
+
+.sakura-pill {
+  background: var(--sakura-elevated);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--sakura-border);
+}
+
+.webgl-hud-pill {
+  background: rgba(20, 12, 30, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(244, 114, 182, 0.25);
+  color: #fdf2f8;
+}
+
+.sakura-input {
+  background: var(--sakura-elevated);
+  border: 1px solid var(--sakura-border);
+  color: var(--sakura-ink);
+}
+
+.sakura-input:focus {
+  outline: none;
+  border-color: var(--sakura-violet);
+  box-shadow: 0 0 0 3px rgba(91, 40, 238, 0.14);
+}
+
+.sakura-ink {
+  color: var(--sakura-ink);
+}
+
+.sakura-muted {
+  color: var(--sakura-muted);
+}
+
+.badge-high {
+  background: rgba(225, 29, 72, 0.13);
+  border-color: rgba(225, 29, 72, 0.36);
+  color: #be123c;
+}
+[data-sakura-theme="sakura-night"] .badge-high {
+  color: #fda4af;
+}
+
+.badge-medium {
+  background: rgba(217, 119, 6, 0.14);
+  border-color: rgba(217, 119, 6, 0.38);
+  color: #b45309;
+}
+[data-sakura-theme="sakura-night"] .badge-medium {
+  color: #fde68a;
+}
+
+.badge-low {
+  background: rgba(5, 150, 105, 0.13);
+  border-color: rgba(5, 150, 105, 0.35);
+  color: #047857;
+}
+[data-sakura-theme="sakura-night"] .badge-low {
+  color: #6ee7b7;
+}
+
+.phone-chassis-sakura {
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.96) 0%, rgba(252, 236, 244, 0.94) 100%);
+  border: 1.5px solid rgba(224, 79, 123, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 24px 55px -24px rgba(108, 34, 78, 0.28);
+}
+
+[data-sakura-theme="sakura-night"] .phone-chassis-sakura {
+  background: linear-gradient(165deg, #21142d 0%, #140b1d 100%);
+  border: 1.5px solid rgba(244, 114, 182, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 55px -24px rgba(0, 0, 0, 0.92);
+}
+
+@keyframes sakura-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.72;
+  }
+  85% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(-48px, 108vh, 0) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+.sakura-petal {
+  animation-name: sakura-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sakura-petal {
+    animation: none !important;
+    display: none;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(224, 79, 123, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(91, 40, 238, 0.55);
+}
