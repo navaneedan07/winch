@@ -19,6 +19,7 @@ from app.storage import (
     InvestigationCaseRow,
     ProtectiveActionRow,
     RiskAssessmentRow,
+    SignalEventRow,
     TransactionRow,
     get_db,
 )
@@ -194,7 +195,16 @@ def console_cases(limit: int = 30, db: Session = Depends(get_db)):
         auth = db.query(AuthorityReportRow).filter(AuthorityReportRow.case_id == case.case_id).order_by(AuthorityReportRow.id.desc()).first()
         actions = db.query(ProtectiveActionRow).filter(ProtectiveActionRow.transaction_id == case.transaction_id).order_by(ProtectiveActionRow.id).all()
         triage = from_json_str(case.triage_result_json, {}) or {}
+        sig_row = (db.query(SignalEventRow).filter(SignalEventRow.transaction_id == case.transaction_id)
+                   .order_by(SignalEventRow.id.desc()).first())
+        sp = from_json_str(sig_row.raw_payload_json, {}) if sig_row else {}
         out.append({
+            # What the bank saw about the call when it scored the payment (used for the call ribbon)
+            "call_context": {
+                "state": sp.get("call_state"), "duration_s": sp.get("call_duration_seconds", 0),
+                "since_sign_s": sp.get("seconds_since_scam_sign"), "ended_ago_s": sp.get("call_ended_seconds_ago"),
+                "verdict": sp.get("kekava_verdict"), "content": sp.get("call_content_status"),
+            } if sp else None,
             "case_id": case.case_id,
             "transaction_id": case.transaction_id,
             "status": case.status,

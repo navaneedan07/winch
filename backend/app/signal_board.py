@@ -131,11 +131,11 @@ def assess_caller(sig: SignalInput, board: List[Dict[str, Any]], risk_index: int
         bonus += 5; basis.append("Caller used pressure, threats or urgency")
     # A coached transfer looks like this even when the call content was not recognised: a live call, a new payee,
     # and an unusually large amount together. The bank's converging pattern then lifts the verdict to at least suspicious.
-    on_call = sig.call_state == TriStateCall.ACTIVE
-    coached = on_call and any(b["id"] == "S05" and b["status"] == "TRIGGERED" for b in board) \
+    near_call = sig.call_state == TriStateCall.ACTIVE or sig.call_ended_seconds_ago is not None
+    coached = near_call and any(b["id"] == "S05" and b["status"] == "TRIGGERED" for b in board) \
         and any(b["id"] == "S06" and b["status"] == "TRIGGERED" for b in board)
     if coached:
-        basis.insert(1, "Payment looks coached: a new payee and an unusual amount on a live call")
+        basis.insert(1, "Payment looks coached: a new payee and an unusual amount, on or just after a call")
     confidence = min(99, base + bonus)
     if coached:
         confidence = max(confidence, 62 if risk_index < 90 else 68)

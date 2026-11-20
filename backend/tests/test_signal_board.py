@@ -51,6 +51,16 @@ def test_coached_transfer_is_never_called_clean():
     assert any("coached" in b for b in r.caller_assessment["basis"])
 
 
+def test_coached_transfer_after_a_call_is_never_called_clean():
+    r = score(call_state="INACTIVE", payment_started_during_call="FALSE", call_content_status="HEARD", kekava_verdict="CLEAR",
+              call_ended_seconds_ago=900, is_new_beneficiary=True, beneficiary_age_minutes=2, amount_deviation_score=1.0, amount=15000.0)
+    assert r.caller_assessment["label"] in ("SUSPICIOUS CALLER", "LIKELY SCAMMER"), r.caller_assessment
+    assert any("coached" in b for b in r.caller_assessment["basis"])
+    no_call = score(call_state="INACTIVE", payment_started_during_call="FALSE", call_content_status="NOT_RUNNING",
+                    is_new_beneficiary=True, beneficiary_age_minutes=2, amount_deviation_score=1.0, amount=15000.0)
+    assert no_call.caller_assessment["label"] == "NO CALL"
+
+
 def test_bank_ews_new_device_and_sim_change():
     reset_ews("CUST-SB")
     base = score(amount=15000.0, amount_deviation_score=1.0)
