@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>
+
+    <application>
+        <!-- Kekava Call Engine: the call analysis screen, call-state receiver and the listening service. -->
+        <activity android:name="com.example.calllang.MainActivity" android:exported="false" android:label="Kekava Call Engine"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
+
+        <receiver android:name="com.example.calllang.CallStateReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
+
+        <service android:name="com.example.calllang.CaptureService" android:exported="false"
+            android:foregroundServiceType="microphone" />
+    </application>
+</manifest>

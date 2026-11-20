@@ -91,6 +91,8 @@ def build_case_facts(payload: SignalInput, result: RiskAssessmentResponse) -> Di
         "beneficiary_age_minutes": payload.beneficiary_age_minutes,
         "otp_requested_during_call": payload.otp_requested_during_call,
         "screen_share_or_remote_access": payload.screen_share_or_remote_access.value,
+        "call_content_status": payload.call_content_status.value,
+        "kekava_verdict": payload.kekava_verdict.value,
         "risk_index": result.risk_index,
         "risk_level": result.risk_level.value,
         "reason_codes": result.reason_codes,
@@ -154,7 +156,28 @@ def persist_scored_transaction(
 
     alert_id: Optional[str] = None
     case_id: Optional[str] = None
-    if result.risk_level in (RiskLevel.MEDIUM, RiskLevel.HIGH):
+    prior_alert = (
+        db.query(AlertRow)
+        .filter(AlertRow.transaction_id == payload.transaction_id)
+        .order_by(AlertRow.created_at_utc.desc())
+        .first()
+        if result.risk_level in (RiskLevel.MEDIUM, RiskLevel.HIGH)
+        else None
+    )
+    prior_case = (
+        db.query(InvestigationCaseRow).filter(InvestigationCaseRow.alert_id == prior_alert.alert_id).first()
+        if prior_alert
+        else None
+    )
+    if prior_alert is not None and prior_case is not None:
+        # Re-scoring the same payment (for example as call signals change): update the one case, never duplicate it.
+        alert_id, case_id = prior_alert.alert_id, prior_case.case_id
+        result.alert_id, result.case_id = alert_id, case_id
+        if result.risk_level == RiskLevel.HIGH and prior_alert.risk_level != RiskLevel.HIGH.value:
+            prior_alert.risk_level = RiskLevel.HIGH.value
+            prior_alert.priority = "P1_HIGH"
+        prior_case.updated_at_utc = ts
+    elif result.risk_level in (RiskLevel.MEDIUM, RiskLevel.HIGH):
         alert_id = generate_prefixed_id("ALT")
         case_id = generate_prefixed_id("CAS")
         result.alert_id = alert_id

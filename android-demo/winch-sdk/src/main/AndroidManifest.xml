@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application>
+        <!-- WINCH Shield: the 13 signals, the caller verdict, live guidance, reports and recovery. -->
+        <activity android:name="com.winch.sdk.WinchShieldActivity" android:exported="false" android:label="WINCH Shield"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
+    </application>
+</manifest>

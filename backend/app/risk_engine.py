@@ -8,7 +8,10 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from app.signal_board import build_signal_board
 from app.schemas import (
+    CallContentStatus,
+    CallVerdict,
     DotFriRisk,
     Recommendation,
     RiskAssessmentResponse,
@@ -52,12 +55,129 @@ def evaluate_signal_coverage(sig: SignalInput) -> Tuple[List[str], float]:
     else:
         available_count += 1
 
+    if (
+        sig.call_state == TriStateCall.ACTIVE
+        and sig.call_content_status in (CallContentStatus.NOT_RUNNING, CallContentStatus.NO_AUDIO)
+    ):
+        missing_or_stale.append("CALL_CONTENT_UNVERIFIED")
+
     if (sig.signal_freshness_seconds or 0) > 60:
         missing_or_stale.append("STALE_DEVICE_SIGNAL")
     else:
         available_count += 1
 
     return missing_or_stale, round(available_count / total_tracked, 2)
+
+
+RECENT_CALL_SECONDS = 1800   # call findings still count for 30 minutes after hang-up
+
+
+def _suspended(name: str) -> bool:
+    """Optional OVERRIDES that switch parts of the call rules OFF. Default is OFF, so the strict rules apply.
+
+    Default policy: a payment to a known payee (normal amount) is SUSPENDED for a while when a call looks like a scam,
+    never hard-frozen; a new payee or an unusual amount is frozen. Findings count for 30 minutes after hang-up.
+
+    WINCH_SUSPEND_POST_CALL_RULES=1         -> call findings stop counting once the call has ended
+    WINCH_SUSPEND_KNOWN_PAYEE_CALL_RULES=1  -> call findings are ignored for payments to known (non-new) payees
+    """
+    return os.getenv(name, "0") == "1"
+
+
+LONG_CALL_SECONDS = 900
+
+
+def evaluate_call_content_rules(sig: SignalInput) -> Tuple[List[str], int]:
+    """Strict rules that make the call itself part of the payment decision.
+
+    Fires only for clients that report call content (``call_content_status`` != NOT_REPORTED), so older clients behave as before.
+    Unknown call content during an active call is never treated as safe.
+    """
+    codes: List[str] = []
+    floor = 0
+    if sig.call_content_status == CallContentStatus.NOT_REPORTED:
+        return codes, floor
+
+    active = sig.call_state == TriStateCall.ACTIVE
+    recent = (
+        sig.call_ended_seconds_ago is not None
+        and sig.call_ended_seconds_ago <= RECENT_CALL_SECONDS
+        and not _suspended("WINCH_SUSPEND_POST_CALL_RULES")
+    )
+    in_window = active or recent
+
+    if not sig.is_new_beneficiary and _suspended("WINCH_SUSPEND_KNOWN_PAYEE_CALL_RULES"):
+        if in_window and (
+            sig.kekava_verdict != CallVerdict.CLEAR
+            or sig.otp_requested_during_call
+            or sig.screen_share_or_remote_access == TriStateBool.TRUE
+            or sig.kekava_pressure
+        ):
+            codes.append("KNOWN_PAYEE_CALL_RULES_SUSPENDED")
+        return codes, 0
+    risky_payee = sig.is_new_beneficiary and sig.beneficiary_age_minutes <= 1440
+    unusual_amount = sig.amount_deviation_score >= 0.50
+    stale = sig.seconds_since_scam_sign is not None and sig.seconds_since_scam_sign > RECENT_CALL_SECONDS
+
+    if in_window and not stale and sig.kekava_verdict == CallVerdict.SCAM:
+        codes.append("CALL_CONTENT_SCAM_VERDICT")
+        floor = max(floor, 92)
+    elif in_window and not stale and sig.kekava_verdict == CallVerdict.SUSPICIOUS:
+        codes.append("CALL_CONTENT_SUSPICIOUS")
+        floor = max(floor, 80 if (risky_payee or unusual_amount) else 62)
+
+    if in_window and sig.otp_requested_during_call:
+        codes.append("CALLER_ASKED_SECRET_THEN_PAYMENT")
+        floor = max(floor, 80)
+
+    if in_window and sig.screen_share_or_remote_access == TriStateBool.TRUE:
+        codes.append("CALLER_ASKED_REMOTE_ACCESS_THEN_PAYMENT")
+        floor = max(floor, 82)
+
+    if in_window and not stale and sig.kekava_pressure:
+        codes.append("CALLER_PRESSURE_DURING_PAYMENT")
+        floor = max(floor, 82 if (risky_payee or unusual_amount) else 66)
+
+    if active and risky_payee:
+        codes.append("NEW_PAYEE_DURING_CALL")
+        floor = max(floor, 66)
+
+    if active and sig.call_duration_seconds >= LONG_CALL_SECONDS and unusual_amount:
+        codes.append("LONG_CALL_THEN_UNUSUAL_PAYMENT")
+        floor = max(floor, 66)
+
+    if active and sig.call_content_status in (CallContentStatus.NOT_RUNNING, CallContentStatus.NO_AUDIO) \
+            and (risky_payee or unusual_amount):
+        codes.append("CALL_CONTENT_UNVERIFIED")
+        floor = max(floor, 66)
+
+    if (
+        not active
+        and recent
+        and risky_payee
+        and unusual_amount
+        and not (sig.kekava_verdict == CallVerdict.CLEAR and sig.call_content_status == CallContentStatus.HEARD)
+    ):
+        codes.append("PAYMENT_SOON_AFTER_UNVERIFIED_CALL")
+        floor = max(floor, 66)
+
+    # A large payment during a live call is suspended even to a known payee, and so are repeated payments in a short time:
+    # these are exactly what a coached victim does before any scam sign has been heard.
+    if active and sig.amount_deviation_score >= 0.70:
+        codes.append("UNUSUAL_AMOUNT_DURING_CALL")
+        floor = max(floor, 66)
+    if in_window and sig.attempts_last_10_minutes >= 2:
+        codes.append("REPEATED_PAYMENTS_DURING_CALL")
+        floor = max(floor, 66)
+
+    # A routine payment (existing payee, normal amount) is only ever SUSPENDED for a while, never hard-frozen:
+    # the customer can release it after the call ends and a cooling-off. New payees and unusual amounts stay frozen.
+    routine = (not sig.is_new_beneficiary) and sig.amount_deviation_score < 0.70
+    if routine and floor > 66:
+        codes.append("ROUTINE_PAYMENT_TEMPORARILY_SUSPENDED")
+        floor = 66
+
+    return codes, floor
 
 
 def evaluate_deterministic_rules(sig: SignalInput) -> Tuple[List[str], int]:
@@ -115,6 +235,32 @@ def evaluate_deterministic_rules(sig: SignalInput) -> Tuple[List[str], int]:
     ):
         reason_codes.append("CONVERGING_REMOTE_ACCESS_TAKEOVER")
         rule_floor = max(rule_floor, 82)
+
+    # Bank EWS signals: recently registered device (S08) and recent SIM change (S13)
+    recent_device = sig.device_binding_age_hours is not None and sig.device_binding_age_hours < 24
+    unusual_or_new = sig.amount_deviation_score >= 0.50 or (sig.is_new_beneficiary and sig.beneficiary_age_minutes <= 1440)
+    if recent_device:
+        reason_codes.append("RECENT_DEVICE_REGISTRATION")
+        rule_floor = max(rule_floor, 66 if unusual_or_new else 45)
+        if unusual_or_new and sig.call_state == TriStateCall.ACTIVE:
+            reason_codes.append("CONVERGING_NEW_DEVICE_ON_CALL")
+            rule_floor = max(rule_floor, 84)
+    if sig.sim_change_hours_ago is not None and sig.sim_change_hours_ago < 72:
+        reason_codes.append("RECENT_SIM_CHANGE")
+        rule_floor = max(rule_floor, 80 if unusual_or_new else 62)
+
+    call_codes, call_floor = evaluate_call_content_rules(sig)
+    for code in call_codes:
+        if code not in reason_codes:
+            reason_codes.append(code)
+    rule_floor = max(rule_floor, call_floor)
+
+    # S12: several risky signals close together
+    risky_codes = {"NEW_BENEFICIARY_UNDER_30M", "UNUSUAL_TRANSACTION_AMOUNT", "RECENT_LIMIT_INCREASE", "RECENT_DEVICE_REGISTRATION",
+                   "RECENT_SIM_CHANGE", "OTP_REQUESTED_DURING_CALL", "REMOTE_ACCESS_OR_SCREEN_SHARE_ACTIVE"}
+    if len(risky_codes.intersection(reason_codes)) >= 3:
+        reason_codes.append("SEVERAL_RISKY_SIGNALS_CLOSE_TOGETHER")
+        rule_floor = max(rule_floor, 84)
 
     return reason_codes, rule_floor
 
@@ -293,6 +439,7 @@ class WinchRiskEngine:
             if "SHADOW_MODE_SILENT_AUDIT" not in reason_codes:
                 reason_codes.append("SHADOW_MODE_SILENT_AUDIT")
 
+        board, caller = build_signal_board(sig, reason_codes, ml_score, risk_index)
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         return RiskAssessmentResponse(
@@ -310,4 +457,6 @@ class WinchRiskEngine:
             latency_ms=latency_ms,
             is_simulated=True,
             shadow_mode_active=shadow_mode_enabled,
+            signal_board=board,
+            caller_assessment=caller,
         )

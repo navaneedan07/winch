@@ -21,6 +21,8 @@ from app.auth import (
     serialize_user_profile,
 )
 from app.config import settings
+from app import extras as winch_extras
+from app.ews import apply_ews
 from app.pubsub_service import AsyncEventPublisher
 from app.risk_engine import WinchRiskEngine
 from app.schemas import (
@@ -91,6 +93,7 @@ cors_allow_list = (
 )
 
 app = FastAPI(title=settings.app_name, version="1.1.0-poc")
+app.include_router(winch_extras.router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_allow_list,
@@ -296,6 +299,7 @@ def score_transaction(
     if cached is not None:
         return cached
 
+    payload = apply_ews(payload)   # the bank's own early-warning facts join the payment here
     policy = get_active_bank_policy(db)
     correlation_id = generate_prefixed_id("COR", length=10)
     result = risk_engine.score(

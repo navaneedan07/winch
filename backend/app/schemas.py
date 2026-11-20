@@ -18,6 +18,20 @@ class TriStateBool(str, Enum):
     UNKNOWN = "UNKNOWN"
 
 
+class CallContentStatus(str, Enum):
+    """Whether the call's content was actually checked. NOT_REPORTED means the client does not send it (old clients)."""
+    NOT_REPORTED = "NOT_REPORTED"
+    NOT_RUNNING = "NOT_RUNNING"   # call content checker was off or not consented
+    NO_AUDIO = "NO_AUDIO"         # checker ran but heard nothing (mic blocked, speaker off)
+    HEARD = "HEARD"               # checker heard the call
+
+
+class CallVerdict(str, Enum):
+    CLEAR = "CLEAR"
+    SUSPICIOUS = "SUSPICIOUS"
+    SCAM = "SCAM"
+
+
 class DotFriRisk(str, Enum):
     NONE = "NONE"
     MEDIUM = "MEDIUM"
@@ -72,6 +86,19 @@ class SignalInput(BaseModel):
     screen_share_or_remote_access: TriStateBool = TriStateBool.UNKNOWN
     signal_freshness_seconds: Optional[int] = Field(default=0, ge=0)
 
+    # Call-content context from the customer's consented on-device checker (flags only, never audio or text)
+    call_duration_seconds: int = Field(default=0, ge=0)
+    call_content_status: CallContentStatus = CallContentStatus.NOT_REPORTED
+    kekava_verdict: CallVerdict = CallVerdict.CLEAR
+    kekava_pressure: bool = False
+    seconds_since_scam_sign: Optional[int] = Field(default=None, ge=0)
+    call_ended_seconds_ago: Optional[int] = Field(default=None, ge=0)
+
+    # Bank EWS facts (filled in from the bank's early-warning feed when not sent)
+    device_binding_age_hours: Optional[int] = Field(default=None, ge=0)
+    sim_change_hours_ago: Optional[int] = Field(default=None, ge=0)
+    caller_reported_scam: TriStateBool = TriStateBool.UNKNOWN
+
     # Bank-side context
     is_new_beneficiary: bool = False
     beneficiary_age_minutes: int = Field(default=10080, ge=0)
@@ -110,6 +137,8 @@ class RiskAssessmentResponse(BaseModel):
     alert_id: Optional[str] = None
     case_id: Optional[str] = None
     cached_idempotent_replay: bool = False
+    signal_board: List[Dict[str, Any]] = Field(default_factory=list)   # the 13 signals, each with source, status and score
+    caller_assessment: Optional[Dict[str, Any]] = None                 # call content + bank signals together
 
 
 class CaseCreateRequest(BaseModel):
@@ -190,7 +219,7 @@ class ProtectiveActionRequest(BaseModel):
     case_id: Optional[str] = None
     action_type: str = Field(
         ...,
-        pattern="^(MOCK_FREEZE_UPI|MOCK_DISABLE_CHANNEL|MOCK_VERIFIED_CALLBACK|MOCK_TRUSTED_CONTACT_ALERT)$",
+        pattern="^(MOCK_FREEZE_UPI|MOCK_DISABLE_CHANNEL|MOCK_VERIFIED_CALLBACK|MOCK_TRUSTED_CONTACT_ALERT|MOCK_BLOCK_CARD|MOCK_BLOCK_UPI|MOCK_UNBLOCK_UPI)$",
     )
     is_simulated: bool = True
 
