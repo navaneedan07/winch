@@ -1,0 +1,69 @@
+substitutions:
+  _REGION: asia-south1
+  _REPO: winch-containers
+  _API_SERVICE: winch-api
+  _WEB_SERVICE: winch-web
+  _VERTEX_MODEL: gemma-4-26b-a4b-it-maas
+  _PUBSUB_TOPIC: winch-risk-events
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    id: Build Backend Image
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:$SHORT_SHA
+      - ./backend
+
+  - name: gcr.io/cloud-builders/docker
+    id: Push Backend Image
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:$SHORT_SHA
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    id: Deploy Backend to Cloud Run
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_API_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:$SHORT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --memory=1Gi
+      - --set-env-vars=AI_PROVIDER=vertex,GCP_PROJECT_ID=$PROJECT_ID,VERTEX_LOCATION=global,VERTEX_GEMMA_MODEL=${_VERTEX_MODEL},PUBSUB_ENABLED=true,PUBSUB_TOPIC_ID=${_PUBSUB_TOPIC}
+
+  - name: gcr.io/cloud-builders/docker
+    id: Build Frontend Image
+    args:
+      - build
+      - --build-arg
+      - VITE_API_URL=${_VITE_API_URL}
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:$SHORT_SHA
+      - ./frontend
+
+  - name: gcr.io/cloud-builders/docker
+    id: Push Frontend Image
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:$SHORT_SHA
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    id: Deploy Frontend to Cloud Run
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_WEB_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:$SHORT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --port=8080
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:$SHORT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:$SHORT_SHA

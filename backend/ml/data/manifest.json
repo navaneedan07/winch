@@ -1,0 +1,9 @@
+{
+  "paysim_sample_rows": 1200,
+  "paysim_sample_fraud_rows": 2,
+  "india_scam_texts_rows": 500,
+  "sources": [
+    "RehanIshfaq/online-payment-fraud-detection (HuggingFace)",
+    "anmolshrivastav/scam-ham-india (HuggingFace)"
+  ]
+}

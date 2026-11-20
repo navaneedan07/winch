@@ -1,0 +1,148 @@
+{
+  "is_synthetic": true,
+  "split_strategy": "customer_disjoint_60_20_20_with_val_isotonic_calibration",
+  "explainer_type": "TreeExplainer",
+  "dataset_provenance": {
+    "paysim_open_rows": 1200,
+    "paysim_fraud_rows": 2,
+    "paysim_median_amount": 11914.11,
+    "scam_ham_india_rows": 500,
+    "contextual_corpus_rows": 40000,
+    "overall_fraud_prevalence": 0.0515,
+    "disclosure": "Amount & text distributions are calibrated from open PaySim and scam-ham-india datasets; live handset call_state and screen_share features are synthetically modeled across 5 overlapping cohorts because public payment datasets exclude device state."
+  },
+  "note": "Evaluated on 8,000 held-out test transactions across 400 unseen customers with realistic cohort overlap and 15% partial UNKNOWN/stale device telemetry.",
+  "models": [
+    {
+      "model_name": "logistic_regression_l2_tuned",
+      "threshold": 0.55,
+      "precision": 0.6863,
+      "recall": 0.9567,
+      "f1": 0.7992,
+      "pr_auc": 0.7849,
+      "roc_auc": 0.9723,
+      "false_positive_rate": 0.0254,
+      "brier_calibration": 0.0301,
+      "ece": 0.0771,
+      "latency_p50_ms": 1.452,
+      "latency_p95_ms": 2.258,
+      "confusion_matrix": {
+        "tp": 420,
+        "fp": 192,
+        "tn": 7369,
+        "fn": 19
+      },
+      "test_samples": 8000,
+      "test_positives": 439,
+      "tuned_params": {
+        "C": 5.0
+      }
+    },
+    {
+      "model_name": "hist_gradient_boosting_tuned",
+      "threshold": 0.5,
+      "precision": 0.7783,
+      "recall": 0.8155,
+      "f1": 0.7964,
+      "pr_auc": 0.8191,
+      "roc_auc": 0.9663,
+      "false_positive_rate": 0.0135,
+      "brier_calibration": 0.0159,
+      "ece": 0.0046,
+      "latency_p50_ms": 5.821,
+      "latency_p95_ms": 8.905,
+      "confusion_matrix": {
+        "tp": 358,
+        "fp": 102,
+        "tn": 7459,
+        "fn": 81
+      },
+      "test_samples": 8000,
+      "test_positives": 439,
+      "tuned_params": {
+        "max_depth": 6,
+        "l2_regularization": 0.5,
+        "learning_rate": 0.05
+      }
+    },
+    {
+      "model_name": "calibrated_hist_gb_isotonic",
+      "threshold": 0.5,
+      "precision": 0.7611,
+      "recall": 0.8565,
+      "f1": 0.806,
+      "pr_auc": 0.8102,
+      "roc_auc": 0.9665,
+      "false_positive_rate": 0.0156,
+      "brier_calibration": 0.0162,
+      "ece": 0.005,
+      "latency_p50_ms": 8.611,
+      "latency_p95_ms": 13.516,
+      "confusion_matrix": {
+        "tp": 376,
+        "fp": 118,
+        "tn": 7443,
+        "fn": 63
+      },
+      "test_samples": 8000,
+      "test_positives": 439,
+      "tuned_params": {
+        "max_depth": 6,
+        "l2_regularization": 0.5,
+        "learning_rate": 0.05,
+        "calibration": "isotonic_val"
+      }
+    }
+  ],
+  "calibration_curve": [
+    {
+      "bin_center": 0.05,
+      "mean_predicted": 0.0031,
+      "fraction_positive": 0.0026,
+      "count": 7387
+    },
+    {
+      "bin_center": 0.25,
+      "mean_predicted": 0.2393,
+      "fraction_positive": 0.3697,
+      "count": 119
+    },
+    {
+      "bin_center": 0.55,
+      "mean_predicted": 0.574,
+      "fraction_positive": 0.5978,
+      "count": 179
+    },
+    {
+      "bin_center": 0.65,
+      "mean_predicted": 0.6825,
+      "fraction_positive": 0.6545,
+      "count": 55
+    },
+    {
+      "bin_center": 0.75,
+      "mean_predicted": 0.7778,
+      "fraction_positive": 0.9091,
+      "count": 11
+    },
+    {
+      "bin_center": 0.85,
+      "mean_predicted": 0.8409,
+      "fraction_positive": 0.9259,
+      "count": 27
+    },
+    {
+      "bin_center": 0.95,
+      "mean_predicted": 0.9418,
+      "fraction_positive": 0.8919,
+      "count": 222
+    }
+  ],
+  "scam_text_model": {
+    "total_samples": 520,
+    "huggingface_scam_ham_rows": 500,
+    "curated_indian_coercion_rows": 20,
+    "val_pr_auc": 0.9902
+  },
+  "selected_model": "calibrated_hist_gb_isotonic"
+}

@@ -1,18 +1,50 @@
+# Original main ignores
 /android/build/
 /.banking-site-git-backup/
 /github-ready/
 /banking/.openai/
-__pycache__/
-*.py[cod]
-*.sqlite*
-*.jks
-*.keystore
-*.apk
-*.idsig
-*.zip
-.env
-.env.*
-local.properties
 /showcase/Phone-walkthrough.mp4
 /Winch-Handover-Document.pdf
 /Startup Buildathon _ Idea Submission Deck (1).pdf
+
+# Python / Backend
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.db
+*.sqlite*
+.env
+.env.*
+!.env.example
+!backend/.env.example
+
+# Frontend / Node
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Android / Gradle / Kotlin
+android-companion/.gradle/
+android-companion/.kotlin/
+android-companion/local.properties
+android-companion/build/
+android-companion/app/build/
+*.iml
+.idea/
+local.properties
+*.jks
+*.keystore
+*.idsig
+*.apk
+
+# Keep distributable PoC APK binaries tracked explicitly
+!backend/assets/winch-companion-poc.apk
+!frontend/public/downloads/winch-companion-poc.apk
+
+# Workspace tooling & archives
+.agents/
+*.zip
+.DS_Store
+Thumbs.db
