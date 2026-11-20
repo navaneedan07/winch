@@ -199,7 +199,7 @@ npm run dev -- --port 5173
 Open `http://127.0.0.1:5173`. Demo credentials pre-configured in the Sakura Login Portal:
 - **Bank Fraud Analyst:** `analyst@winch.bank` / `WinchAnalyst2026!`
 - **Bank Policy Admin:** `admin@winch.bank` / `WinchAdmin2026!`
-- **Judge / Customer Sandbox:** `judge@winch.demo` / `WinchJudge2026!`
+- **Judge / Customer Sandbox:** `judge@winch.demo` / `WinchDemo2026!`
 
 ### 4. Activate Live Google Gemma 4 / Gemini Pro (`backend/.env`)
 
