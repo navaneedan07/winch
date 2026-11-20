@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WINCH partner sandbox</title>
+<style>
+:root{font-family:Inter,system-ui,sans-serif;color:#192d38;background:#f1f5f4}*{box-sizing:border-box}body{margin:0}header{background:#123c40;color:white;padding:1.4rem max(1.2rem,calc((100vw - 52rem)/2));font-size:1.4rem;font-weight:650}main{max-width:52rem;margin:auto;padding:1.3rem}section{background:white;border:1px solid #cfddda;border-radius:12px;margin:1rem 0;padding:1rem}label{display:block;margin:.7rem 0 .2rem}input,select,button{font:inherit;padding:.65rem;border:1px solid #819897;border-radius:5px;max-width:100%}button{color:white;background:#125453;cursor:pointer;margin:.55rem .4rem .25rem 0}h2{font-size:1.18rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}#status{min-height:1.5em}summary{cursor:pointer}input[type=password]{width:100%}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.2rem .7rem;align-items:end}.filters label{margin-top:.35rem}
+</style>
+<header>WINCH · Partner sandbox</header><main>
+<label for="role">Workspace</label><select id="role"><option value="issuer">PSP payment host</option><option value="analyst">Bank fraud operations</option><option value="supervisor">Fraud supervisor</option><option value="maker">Policy author</option><option value="checker">Policy approver</option></select>
+<label for="key">Tenant and role access key from the server terminal</label><input type="password" id="key" autocomplete="off">
+<section id="issuer"><h2>Authorise a simulated payment</h2><form id="payment"><label for="payee">Beneficiary token</label><input id="payee" value="demo-payee" required pattern="[A-Za-z0-9_-]{1,64}"><label for="amount">Amount in rupees</label><input id="amount" type="number" value="500" step=".01" min=".01" max="99999999" required>
+<p>This browser host has no cellular feed. Only payment attempts entered here contribute evidence.</p><button>Check payment</button></form>
+<div id="actions" hidden><p id="decision"></p><button id="pay">Confirm simulated payment</button><button id="decline" hidden>Decline simulated payment</button><button id="cancel">Cancel payment</button></div><div id="support" hidden><label for="kind">Request sandbox bank support</label><select id="kind"><option>Callback</option><option>Secure account</option><option>Dispute</option></select><button id="requestSupport">Request help</button><button id="createRoom">Invite a bank representative to a separate audio call</button><div id="invites"></div></div></section>
+<section id="analyst" hidden><h2>Cases</h2><div class="filters"><label for="queueTerm">Reference contains</label><input id="queueTerm" maxlength="64" autocomplete="off"><label for="queueOutcome">Payment outcome</label><select id="queueOutcome"><option value="">Any</option><option>Held</option><option>Paid</option><option>Cancelled</option><option>Declined</option></select><label for="queueReview">Analyst review</label><select id="queueReview"><option value="">Any</option><option>Unresolved</option><option>Legitimate</option><option>Suspected scam</option></select><label for="queueLimit">Maximum cases</label><input id="queueLimit" type="number" min="1" max="200" value="100"><button type="button" id="queue">Refresh queue</button></div><div id="list"></div><div id="case" hidden><h2 id="caseTitle"></h2><p id="caseState"></p><details open><summary>Reason timeline and signal coverage</summary><pre id="detail"></pre></details><div id="analystActions"><label for="review">Analyst review</label><select id="review"><option>Unresolved</option><option>Legitimate</option><option>Suspected scam</option></select><button id="save">Save review</button><button id="assign">Claim case for me</button><button id="agentRoom">Get bank support invitation</button></div><div id="supervisorActions" hidden><button id="supervisorAssign">Reassign case to me</button><label for="escalationReason">Escalation reason</label><select id="escalationReason"><option>SLA breach</option><option>High risk</option><option>Data quality</option><option>Customer complaint</option></select><button id="escalate">Escalate case</button></div><div id="agentInvite"></div><button id="export">Export evidence</button><div id="recovery"></div></div><div id="auditTools" hidden><h2>Tenant audit search</h2><label for="auditAttempt">Attempt reference (optional)</label><input id="auditAttempt" maxlength="64"><label for="auditAction">Action contains (optional)</label><input id="auditAction" maxlength="80"><button id="auditSearch">Search audit trail</button><pre id="auditResults"></pre></div></section>
+<section id="maker" hidden><h2>Preview a policy change</h2><label for="warn">Warning threshold</label><input id="warn" type="number" min="1" max="99" value="40"><label for="hold">Hold threshold with corroborating evidence</label><input id="hold" type="number" min="2" max="100" value="85"><button id="propose">Replay and submit for approval</button></section>
+<section id="checker" hidden><h2>Manage active policy</h2><label for="version">Policy version</label><input id="version" type="number" min="1" value="1"><button id="activate">Approve and activate</button><button id="rollback">Restore approved version</button></section>
+<p id="status" role="status"></p></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+let attempt=null,reviewRef=null,request=null,queueByRef=new Map();
+async function api(route,data){
+  const res=await fetch('/v1/'+route,{method:'POST',headers:{Authorization:'Bearer '+el('key').value.trim(),'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const body=await res.json();if(!res.ok)throw Error(body.error);return body;
+}
+function bind(id,fn,event='click'){
+  el(id).addEventListener(event,async e=>{e.preventDefault();if(el(id).dataset.busy)return;el(id).dataset.busy='1';el('status').textContent='';
+    try{await fn();}catch(err){el('status').textContent=err.message;}finally{delete el(id).dataset.busy;}});
+}
+function setWorkspace(){
+  const role=el('role').value;
+  for(const name of ['issuer','maker','checker'])el(name).hidden=name!==role;
+  const operations=['analyst','supervisor'].includes(role);
+  el('analyst').hidden=!operations;el('analystActions').hidden=role==='supervisor';el('supervisorActions').hidden=role!=='supervisor';
+  el('auditTools').hidden=role!=='supervisor';
+}
+el('role').onchange=()=>{setWorkspace();el('key').value='';clearSession();};
+setWorkspace();
+function clearSession(){el('invites').replaceChildren();el('agentInvite').replaceChildren();el('auditResults').textContent='';request=null;attempt=null;reviewRef=null;queueByRef.clear();el('actions').hidden=true;el('case').hidden=true;el('support').hidden=true;el('list').replaceChildren();el('status').textContent='';}
+el('key').oninput=clearSession;
+el('payment').oninput=()=>{request=null;attempt=null;el('actions').hidden=true;};
+bind('payment',async()=>{
+  if(!request){
+    const at=Date.now();attempt=crypto.randomUUID();request={at,payment:{attempt,account:'demo-account',device:'browser',rail:'upi',payee:el('payee').value,paise:Math.round(Number(el('amount').value)*100),hour:new Date(at).getHours()}};
+  }
+  await api('events',{type:'attempt',id:attempt,at:request.at,attempt,account:request.payment.account});
+  const d=await api('decisions',request.payment);
+  if(d.policy==='Hold')await api('outcomes',{attempt,status:'Held'});
+  el('decision').textContent=d.policy+' · '+attempt+' · No funds sent';
+  el('support').hidden=false;el('decline').hidden=d.policy!=='Hold';el('pay').hidden=d.policy==='Hold';el('actions').hidden=false;
+},'submit');
+async function outcome(status){await api('outcomes',{attempt,status});el('status').textContent=status+' · '+attempt;el('actions').hidden=true;request=null;}
+function invitation(container,data,label){if(!data.invite)return;const link=document.createElement('a');link.target='_blank';link.rel='noreferrer noopener';link.href='/room#'+new URLSearchParams({room:data.room,role:data.role,invite:data.invite});link.textContent=label;const p=document.createElement('p');p.append(link);container.append(p);}
+bind('createRoom',async()=>{const data=await api('support/room',{attempt,consent:true});el('invites').replaceChildren();invitation(el('invites'),data.customer,'Open customer invitation');invitation(el('invites'),data.support,'Optional support-person invitation');});
+bind('agentRoom',async()=>{const data=await api('support/agent',{attempt:reviewRef});el('agentInvite').replaceChildren();invitation(el('agentInvite'),data,'Open bank representative invitation');});
+bind('requestSupport',async()=>{const r=await api('support/request',{attempt,kind:el('kind').value});el('status').textContent='Sandbox support: '+r.status;});
+bind('decline',()=>outcome('Declined'));bind('pay',()=>outcome('Paid'));bind('cancel',()=>outcome('Cancelled'));
+async function openCase(ref){
+  el('agentInvite').replaceChildren();const c=await api('cases',{attempt:ref});reviewRef=ref;el('case').hidden=false;el('caseTitle').textContent=ref;
+  const q=queueByRef.get(ref);const escalation=c.escalation?.reason||'Not escalated';
+  el('caseState').textContent=[c.decision.policyVersion,c.decision.policy,c.outcome||'Awaiting host',c.review||'Unreviewed',c.owner||'Unassigned',q?'Age '+Math.floor(q.ageMs/60000)+' min':null,q?(q.slaBreached?'SLA breached':'SLA due '+new Date(q.slaDueAt).toLocaleTimeString()):null,escalation].filter(Boolean).join(' · ');
+  el('recovery').replaceChildren();
+  for(const item of c.recovery){
+    const line=document.createElement('p');line.textContent=item.kind+' / '+item.status;el('recovery').append(line);
+    for(const state of (el('role').value==='analyst'?({Requested:['Accepted','Failed'],Accepted:['Completed','Failed']}[item.status]||[]):[])){
+      const action=document.createElement('button');action.textContent=state;action.onclick=async()=>{try{await api('support/update',{attempt:ref,kind:item.kind,status:state});await openCase(ref);}catch(e){el('status').textContent=e.message;}};
+      el('recovery').append(action);
+    }
+  }
+  el('agentRoom').hidden=el('role').value==='supervisor';
+  el('detail').textContent=c.decision.signals.map(s=>[s.id,s.label,'points='+s.points,'match='+s.match,s.quality,s.value,s.source,'observedAt='+s.observedAt].join(' · ')).concat(c.timeline.map(e=>new Date(e.at).toISOString()+' '+e.actor+' '+e.action)).join('\n');
+}
+async function refreshQueue(){const filters={limit:Number(el('queueLimit').value)};
+  for(const [id,key] of [['queueTerm','term'],['queueOutcome','outcome'],['queueReview','review']])if(el(id).value)filters[key]=el(id).value;
+  const cases=await api('queue',filters);queueByRef=new Map(cases.map(c=>[c.attempt,c]));el('list').replaceChildren();el('status').textContent=cases.length+' cases';
+  for(const c of cases){const b=document.createElement('button');b.textContent=[c.attempt,c.outcome||c.recommendation,'score '+c.score,c.slaBreached?'SLA BREACHED':Math.floor(c.ageMs/60000)+' min'].join(' · ');b.setAttribute('aria-label',b.textContent);b.onclick=()=>openCase(c.attempt).catch(e=>el('status').textContent=e.message);el('list').append(b);}
+}
+bind('queue',refreshQueue);
+bind('assign',async()=>{await api('assign',{attempt:reviewRef});await openCase(reviewRef);});
+bind('supervisorAssign',async()=>{await api('assign',{attempt:reviewRef});await openCase(reviewRef);});
+bind('export',async()=>{const result=await api('export',{attempt:reviewRef});const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));a.href=url;a.download='winch-'+reviewRef+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+bind('save',async()=>{await api('reviews',{attempt:reviewRef,review:el('review').value});await openCase(reviewRef);});
+bind('escalate',async()=>{await api('escalate',{attempt:reviewRef,reason:el('escalationReason').value});await refreshQueue();await openCase(reviewRef);el('status').textContent='Case escalated to supervisor review.';});
+bind('auditSearch',async()=>{const query={limit:200};if(el('auditAttempt').value.trim())query.attempt=el('auditAttempt').value.trim();if(el('auditAction').value.trim())query.action=el('auditAction').value.trim();const result=await api('audit/search',query);el('auditResults').textContent=JSON.stringify(result,null,2);el('status').textContent=result.length+' audit entries';});
+bind('propose',async()=>{const p=await api('policy/propose',{warn:Number(el('warn').value),hold:Number(el('hold').value)});el('status').textContent='Version '+p.version+' · '+p.changed+' recommendations changed across '+p.replayed+' saved cases.';});
+for(const id of ['activate','rollback'])bind(id,async()=>{const p=await api('policy/'+id,{version:Number(el('version').value)});el('status').textContent='Active policy version '+p.active;});
+</script></html>

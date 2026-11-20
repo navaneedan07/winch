@@ -1,0 +1,60 @@
+﻿<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WINCH support call</title>
+<style>body{font:1rem/1.6 system-ui,sans-serif;max-width:38rem;margin:8vh auto;padding:1.5rem;color:#173d40}button{font:inherit;background:#125453;color:white;border:0;border-radius:.4rem;padding:.55rem 1rem;margin:.6rem .5rem .6rem 0}h1{line-height:1.1}</style>
+<h1>WINCH internet call</h1><p id="seat"></p><p>Participants can hear each other. Leaving ends this room for everyone.</p>
+<button id="join">Consent and join with microphone</button><button id="leave" hidden>End support call</button><p id="status" role="status"></p>
+<section id="voiceControls" hidden><h2>WINCH speech check</h2><p>When both people agree, short overlapping windows from the caller’s microphone go to this lab laptop for offline transcription and risk analysis. Audio and transcripts are processed in memory; the latest transcript is shared with both participants for up to 30 seconds. Both participants see any warning. Either person can turn analysis off.</p>
+<label>Caller’s language <select id="speechLanguage"><option value="auto">Auto-detect</option><option value="en">English</option><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option></select></label>
+<label>Warning language <select id="warningLanguage"><option value="en">English</option><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option></select></label><p><label><input type="checkbox" id="listen"> Allow WINCH speech analysis</label></p><p id="voiceState" role="status"></p><h3>Recognized words</h3><p id="transcript" lang="en">Waiting for consent and speech.</p><p id="englishTranscript"></p><p id="speechIntent"></p><strong id="warning" role="alert"></strong><p>Transcripts can be wrong, especially with noise, accents, code-switching (including Tanglish), or overlapping speakers. The speech model cannot establish a caller’s identity or intent with certainty.</p></section>
+<script src="/voice-client.js"></script><script>
+'use strict';
+const params=new URLSearchParams(location.hash.slice(1));
+const room=params.get('room'),role=params.get('role'),invite=params.get('invite');
+history.replaceState(null,'',location.pathname);
+const el=id=>document.getElementById(id);
+el('seat').textContent='Invited role: '+(role||'unavailable');
+let token=null,stream=null,running=false,voice=null;const peers=new Map();
+async function api(action,extra={}){
+  const res=await fetch('/room/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room,role,token,...extra})});
+  const body=await res.json();if(!res.ok)throw Error(body.error);return body;
+}
+function stop(){running=false;voice?.stop();for(const pc of peers.values())pc.close();peers.clear();stream?.getTracks().forEach(t=>t.stop());
+  document.querySelectorAll('audio').forEach(a=>a.remove());el('leave').hidden=true;}
+function peer(to){
+  if(peers.has(to))return peers.get(to);
+  const pc=new RTCPeerConnection({iceServers:[]});peers.set(to,pc);
+  stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+  pc.ontrack=e=>{const a=document.createElement('audio');a.autoplay=true;a.srcObject=e.streams[0];document.body.append(a);};
+  pc.onicecandidate=e=>{if(e.candidate)api('signal',{to,type:'ice',payload:JSON.stringify(e.candidate)}).catch(err=>el('status').textContent=err.message);};
+  return pc;
+}
+const candidates=new Map();
+async function poll(){
+  while(running){
+    const data=await api('poll');
+    voice?.apply(data);
+    el('status').textContent='Joined: '+data.members.join(', ');
+    for(const e of data.events){
+      const p=peer(e.from);
+      if(e.type==='joined'){
+        const offer=await p.createOffer();await p.setLocalDescription(offer);await api('signal',{to:e.from,type:'offer',payload:offer.sdp});
+      }else if(e.type==='ice'){
+        const ice=JSON.parse(e.payload);
+        if(p.remoteDescription)await p.addIceCandidate(ice);else candidates.set(e.from,[...(candidates.get(e.from)||[]),ice]);
+      }else{
+        await p.setRemoteDescription({type:e.type,sdp:e.payload});
+        for(const c of candidates.get(e.from)||[])await p.addIceCandidate(c);candidates.delete(e.from);
+        if(e.type==='offer'){const answer=await p.createAnswer();await p.setLocalDescription(answer);await api('signal',{to:e.from,type:'answer',payload:answer.sdp});}
+      }
+    }
+    await new Promise(r=>setTimeout(r,500));
+  }
+}
+el('join').onclick=async()=>{el('join').disabled=true;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});const joined=await api('join',{invite,consent:true});token=joined.token;
+    if(joined.voice){voice=voiceControls({role,api,stream});el('speechLanguage').disabled=role!=='caller';}
+    el('join').hidden=true;el('leave').hidden=false;running=true;await poll();
+  }catch(e){stop();el('status').textContent=e.message;el('join').disabled=false;}
+};
+el('leave').onclick=async()=>{stop();try{await api('leave');}finally{el('status').textContent='Support room ended';}};
+window.addEventListener('pagehide',()=>{if(running)navigator.sendBeacon('/room/leave',new Blob([JSON.stringify({room,role,token})],{type:'application/json'}));stop();});
+</script></html>

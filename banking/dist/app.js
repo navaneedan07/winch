@@ -20,22 +20,38 @@ const back=target=>'<button class="back" data-go="'+target+'">‹ Back</button>'
 const avatar=p=>'<span class="avatar '+(p.tone||'lilac')+'">'+esc(p.initials||p.name.slice(0,2).toUpperCase())+'</span>';
 const shortDate=d=>new Date(d).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const fields=items=>'<dl>'+items.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd'+(['Recipient','Note','Reference','UPI ID'].includes(k)?' translate="no"':'')+'>'+esc(v)+'</dd>').join('')+'</dl>';
-function call(){
-  return {state:native?native.callState():'Unknown',source:native?'Android telephony':'Device signal unavailable'};
+function call(attempt=null){
+  if(attempt&&native?.observeBeforeSubmit){
+    try{
+      const snapshot=JSON.parse(native.observeBeforeSubmit(attempt));
+      const submit=(snapshot.observations||[]).find(x=>x.id==='S01');
+      return {state:snapshot.submitState||'Unknown',source:'Android telephony',at:snapshot.submitAt,
+        capture:null,snapshot};
+    }catch(error){console.warn('WINCH pre-submit snapshot unavailable',error);}
+  }
+  const recording=native?.hostWindowCaptureState?.() ?? native?.hostRecordingState?.();
+  return {state:native?native.callState():'Unknown',source:native?'Android telephony':'Device signal unavailable',at:Date.now(),
+    capture:recording===1?true:recording===0?false:null};
 }
 window.modelResult=(key,data)=>{const resolve=pendingModels.get(key);if(resolve){try{resolve(JSON.parse(data));}catch{resolve(null);}}};
 function evaluatePayment(payment,reading){
   if(!native?.isPaired())return Promise.resolve(null);
-  const evidence=Bank.assess(payment.id,payment.paise,reading).signals;
+  const evidence=Bank.assess(payment.id,payment.paise,reading,null,{entry:draft.entry,rows,ref:payment.ref}).signals;
+  const vector=Winch.modelVector(evidence);
   return new Promise(resolve=>{
-    const finish=value=>{clearTimeout(timer);pendingModels.delete(payment.ref);resolve(value&&['gemma3:1b','gemma3:4b'].includes(value.model)&&['low','medium','high'].includes(value.band)?value:null);};
+    const finish=value=>{clearTimeout(timer);pendingModels.delete(payment.ref);resolve(value&&['gemma3:1b','gemma3:4b'].includes(value.model)&&['low','medium','high'].includes(value.band)?{...value,vector}:null);};
     const timer=setTimeout(()=>finish(null),10000);
     pendingModels.set(payment.ref,finish);
-    native.assess(payment.ref,JSON.stringify({call:reading.state,new_recipient:evidence[1].points>0,unusual_amount:evidence[2].points>0}));
+    native.assess(payment.ref,JSON.stringify({signals:vector}));
   });
 }
-function newDraft(person){
-  draft={ref:ref(),id:person?.id||'',name:person?.name||'',amount:'',note:''};filter='';
+function newDraft(person,existing){
+  const attempt=existing?.ref||ref();let entry=existing?.entry;
+  if(!entry&&native?.beginPayment){
+    try{const snapshot=JSON.parse(native.beginPayment(attempt));entry={state:snapshot.entryState||'Unknown',source:'Android telephony',at:snapshot.entryAt,snapshot};}
+    catch(error){console.warn('WINCH payment-entry snapshot unavailable',error);}
+  }
+  draft={ref:attempt,entry:entry||{...call(),at:Date.now()},id:person?.id||'',name:person?.name||'',amount:'',note:''};filter='';
   go(person?'amount':'recipient');
 }
 function list(items,analyst=false){
@@ -53,21 +69,29 @@ function home(){
 function receipt(r){
   if(r.kind==='credit')return back('history')+head('Demo funds added','Aster Bank')+'<div class="box">'+fields([['Amount','+ '+money(r.paise)],['Account','Savings •• 4821'],['Date',shortDate(r.date)],['Reference',r.ref]])+'</div><button class="link" data-go="home">Return home</button>';
   const held=r.status==='Held',warn=r.status==='Needs confirmation',paid=r.status==='Paid';
-  const title=held||warn?money(r.paise)+' has not been sent':(paid?money(r.paise)+' sent':'Payment cancelled');
-  let content=back('history')+'<div><span class="status '+(held?'held':paid?'paid':'')+'">'+esc(r.status)+'</span></div><h1 class="status-title">'+title+'</h1>';
-  if(held||warn)content+='<div class="notice"><b>'+ (held?'Aster Bank paused this payment.':'Please check this payment.')+'</b><p>'+esc(r.signals.filter(s=>s.points).map(s=>s.label==='Cellular call'?'A call is active':s.value).join(' · '))+'.</p><p>Is anyone asking you to move money for safekeeping? Contact your bank independently before continuing.</p></div>';
+  const title=held||warn||r.status==='Expired'?money(r.paise)+' has not been sent':(paid?money(r.paise)+' sent':'Payment cancelled');
+  let content=back('history')+'<div role="status" aria-live="polite"><span class="status '+(held?'held':paid?'paid':'')+'">'+esc(r.status)+'</span><h1 class="status-title">'+title+'</h1></div>';
+  if(held||warn)content+='<div class="notice"><b>'+ (held?'Aster Bank paused this payment.':'Please check this payment.')+'</b><p>'+esc(r.signals.filter(s=>s.points).map(s=>s.label==='Cellular call'?'A call is active':s.value).join(' · '))+'.</p><p>Is anyone asking you to move money for safekeeping? Stop and contact your bank using its official app or the number on your card.</p></div>';
+  if(r.status==='Expired')content+='<div class="notice" role="status"><b>Cooling-off period ended. No payment was sent.</b><p>If you still want to pay, start a new transfer and review the recipient and amount.</p></div>';
   content+='<div class="box">'+fields([['Recipient',r.name],['UPI ID',r.id],['Amount',money(r.paise)],['Account','Savings •• 4821'],['Date',shortDate(r.date)],['Reference',r.ref],...(r.note?[['Note',r.note]]:[])])+'</div>';
   if(held||warn)content+=button('Cancel payment','cancel');
+  if(held&&r.reviewAfter)content+='<div class="box">'+fields([['Cooling-off ends',shortDate(r.reviewAfter)]])+'</div>';
+  if(held||warn)content+=r.challenge?'<div class="box" role="status"><b>Review requested</b><p>'+esc(r.challengeReason||'')+'</p><p class="hint">Your request is saved in this demo. It has not reached a bank.</p></div>':'<button class="secondary" data-go="challenge/'+esc(r.ref)+'">Challenge this decision</button>';
+  if(r.report||r.challenge)content+=button('Export incident summary','export','secondary');
   if(warn)content+=button('I verified the recipient · Send','approve','secondary');
   if(!r.report)content+=button(paid?'Report a problem':'Get help from your bank','help','secondary');
   else {
-    const next=r.report==='I shared a PIN or account details'?'Open your bank’s official app or use the number on your card to secure the affected account.':r.report==='I do not recognise this payment'?'Open the bank’s official dispute channel and give them this payment reference.':'End the call. Contact your bank using the number on your card and give them this reference.';
-    content+='<div class="box"><b>Incident recorded</b><p>'+esc(r.report)+'</p><p class="hint">'+next+'</p></div>';
+    const next=r.report==='I shared a PIN or account details'?'End the call. Open your bank’s official app or use the number on your card to secure the account and report the disclosure.':r.report==='I do not recognise this payment'?'Open your bank’s official dispute channel and give them this payment reference.':r.report==='I sent this payment and need urgent help'?'Contact your bank now using its official app or the number on your card; share the payment reference.':'End the call and verify the request with the person using a number you already trust. Never send money to a so-called safe account.';
+    content+='<div class="box" role="status"><b>Incident recorded</b><p>'+esc(r.report)+'</p><p class="hint">'+next+'</p><p class="hint">This demo records the selection on this device; it does not contact a bank.</p></div>';
   }
   return content+'<button class="link" data-go="home">Return home</button>';
 }
 function caseView(r){
-  return back('console')+head('Decision details','WINCH · Fraud operations')+'<div class="box">'+fields([['Reference',r.ref],['Recipient',r.name],['Transfer',money(r.paise)],['Rule score',r.score+' / 100'],['Bank policy',r.policy],['Current status',r.status],['Analyst outcome',r.outcome||'Unreviewed']])+'</div><div class="box"><h2>Signal evidence</h2>'+r.signals.map(s=>'<div class="signal"><div class="line"><b>'+esc(s.label)+'</b><span>+'+s.points+'</span></div>'+esc(s.value)+'<br><small>'+esc(s.source)+'</small></div>').join('')+'</div><div class="box"><h2>Audit trail</h2><ol class="timeline">'+r.events.map(e=>'<li>'+esc(e.text)+' <small>'+shortDate(e.date)+'</small></li>').join('')+'</ol></div>'+button('Mark suspected scam','labelScam','secondary')+button('Mark legitimate','labelGenuine','secondary')+button('Export incident summary','export','secondary');
+  const host=r.hostEvidence||{},entry=host.entry||{},submit=host.submission||{};
+  const capture=(submit.observations||[]).find(s=>s.id==='D01');
+  const transitions=(submit.transitions||[]).map(t=>'<li>'+esc(t.state)+' - '+shortDate(t.at)+' <small>'+esc(t.source||'')+'</small></li>').join('')||'<li>No call-state transition observed between payment entry and submission.</li>';
+  const hostBox='<div class="box"><h2>Android host observations</h2><p>Payment entry: <b>'+esc(entry.entryState||'Unavailable')+'</b>'+(entry.entryAt?' - '+shortDate(entry.entryAt):'')+'</p><p>Pre-submit: <b>'+esc(submit.submitState||'Unavailable')+'</b>'+(submit.submitAt?' - '+shortDate(submit.submitAt):'')+'</p><p>Host window capture diagnostic: <b>'+esc(capture?.value||'Unavailable')+'</b></p><p class="hint">Capture diagnostic does not indicate remote access. Metadata only; no call audio or phone numbers.</p><h3>Observed call transitions</h3><ol class="timeline">'+transitions+'</ol></div>';
+  return back('console')+head('Decision details','WINCH - Fraud operations')+'<div class="box">'+fields([['Reference',r.ref],['Recipient',r.name],['Transfer',money(r.paise)],['Rule score',(r.rulesScore??r.score)+' / 100'],['Rules alone',r.rulesPolicy??r.policy],['Policy version',r.policyVersion||'Legacy demo'],['Bank policy',r.policy],['Current status',r.status],['Analyst outcome',r.outcome||'Unreviewed']])+'</div><div class="box"><h2>Signal evidence</h2>'+r.signals.map(s=>'<div class="signal"><div class="line"><b>'+esc(s.label)+'</b><span>+'+s.points+'</span></div>'+esc(s.value)+'<br><small>'+esc([s.id,s.quality,s.source].filter(Boolean).join(' - '))+'</small></div>').join('')+'</div>'+hostBox+'<div class="box"><h2>Audit trail</h2><ol class="timeline">'+r.events.map(e=>'<li>'+esc(e.text)+' <small>'+shortDate(e.date)+'</small></li>').join('')+'</ol></div>'+button('Mark suspected scam','labelScam','secondary')+button('Mark legitimate','labelGenuine','secondary')+button('Export incident summary','export','secondary');
 }
 function callerPanel(){
   const c=native?JSON.parse(native.lastCaller()):null;
@@ -107,7 +131,8 @@ function render(){
     case 'amount':html=back('recipient')+head('Enter amount','UPI transfer')+'<div class="group"><div class="row">'+avatar(draft)+'<div class="detail"><b>'+esc(draft.name)+'</b><small>'+esc(draft.id)+'</small></div></div></div><form id="details"><label for="amt">Amount in rupees</label><input class="amount-input" id="amt" inputmode="decimal" placeholder="0.00" required value="'+esc(draft.amount)+'"><p class="hint">Available '+money(Bank.balance(rows))+'</p><label for="note">Note (optional)</label><input id="note" maxlength="100" value="'+esc(draft.note)+'" placeholder="Add a payment note"><button class="primary">Review payment</button></form>';break;
     case 'review':html=back('amount')+head('Review payment','Demo authorisation')+'<div class="box">'+fields([['Recipient',draft.name],['UPI ID',draft.id],['You pay',money(draft.paise)],['From','Savings •• 4821'],...(draft.note?[['Note',draft.note]]:[])])+'</div>'+button('Pay '+money(draft.paise),'send')+'<p class="kicker">Simulated payment · No PIN required</p>';break;
     case 'receipt':html=r?receipt(r):back('home')+'<p>Payment unavailable.</p>';break;
-    case 'help':html=r?back('receipt/'+r.ref)+head('Get help','Aster Bank support')+'<form id="triage" class="box"><label for="answer">What happened?</label><select id="answer"><option>Someone asked me to transfer money</option><option>I shared a PIN or account details</option><option>I do not recognise this payment</option></select><button class="primary">Record incident</button><p class="hint">Demo case only. No report is sent to a bank.</p></form>':back('home');break;
+    case 'help':html=r?back('receipt/'+r.ref)+head('Recovery assistant','Aster Bank support')+'<p class="hint">Choose the closest description. For real support, use your bank’s official app or the number on your card.</p><form id="triage" class="box"><label for="answer">What happened?</label><select id="answer"><option value="Someone asked me to transfer money">Someone asked me to transfer money</option><option value="I shared a PIN or account details">I shared a PIN or account details</option><option value="I do not recognise this payment">I do not recognise this payment</option><option value="I sent this payment and need urgent help">I sent this payment and need urgent help</option></select><button class="primary">Record incident</button><p class="hint">Demo only. This does not freeze an account, file a dispute or send a report.</p></form>':back('home');break;
+    case 'challenge':html=r?back('receipt/'+r.ref)+head('Review this payment decision','Customer review')+'<p class="hint">Tell the bank what you want reviewed. This demo saves your choice locally; it does not send a request.</p><form id="challengeForm" class="box"><label for="challengeReason">What should the bank review?</label><select id="challengeReason"><option value="Recipient is someone I know">The recipient is someone I know</option><option value="I expected this payment">I expected this payment</option><option value="I need help deciding">I need help deciding</option><option value="Something else">Something else</option></select><button class="primary">Send review request</button></form>':back('home');break;
     case 'present':html=presenter();break;
     case 'console':html=(consoleMode?'':back('present'))+head('Payment decisions','WINCH · Fraud operations')+'<p class="hint">'+(remoteMode?(relayOnline?'USB relay connected · Refreshes automatically':'Connecting to laptop relay…'):'This device’s demo ledger')+'</p><div class="group">'+list(rows,true)+'</div>';break;
     case 'case':
@@ -130,6 +155,7 @@ function render(){
     main.querySelector('.kicker').before(safety);
   }
   if(screen==='case'&&r)main.insertAdjacentHTML('beforeend','<div class="box"><h2>Model assessment</h2><p>'+esc(r.model?r.model.model+' · '+r.model.band+' (+'+r.modelPoints+' points)':'Rule-based assessment')+'</p></div>');
+  if(native && screen==='present')main.insertAdjacentHTML('afterbegin',button('Call speech protection','callProtection','secondary'));
   document.documentElement.lang=Language.current;
   $('language').value=Language.current;
   Language.apply(main);
@@ -140,13 +166,22 @@ function render(){
 function syncNative(){if(native)native.sync(JSON.stringify(rows));}
 async function refresh(){
   if(remoteMode){const res=await fetch('/api/records',{cache:'no-store'});if(!res.ok)throw Error('Laptop relay unavailable.');rows=await res.json();relayOnline=true;}
-  else rows=await Ledger.read();
+  else {
+    rows=await Ledger.read();
+    await expireDue();
+  }
   render();
+}
+async function expireDue(){
+  const due=r=>r.status==='Held'&&Number.isFinite(r.reviewAfter)&&r.reviewAfter<=Date.now();
+  if(remoteMode||!rows.some(due))return;
+  await write(all=>{for(const r of all.filter(due))Bank.update(all,r.ref,'expire');});
 }
 async function write(fn){
   const result=await Ledger.write(fn);rows=await Ledger.read();syncNative();return result;
 }
 async function act(action){
+  if(action==='callProtection')return native?.openCallProtection?.();
   const [screen,id]=page().split('/');
   if(action==='credit'&&screen==='home'){
     const key=ref();
@@ -160,13 +195,13 @@ async function act(action){
   }
   if(action==='send'&&screen==='review'&&draft){
     const payment={ref:draft.ref,name:draft.name,id:draft.id,paise:draft.paise,note:draft.note};
-    const reading=call();
+    const reading=call(payment.ref);
     const payButton=main.querySelector('[data-act=send]');
     payButton.disabled=true;payButton.textContent=Language.text('Checking payment…');
     const model=await evaluatePayment(payment,reading);
     if(page()!=='review'||draft?.ref!==payment.ref)return;
-    const latest=call();
-    const item=await write(all=>Bank.create(all,payment,latest,latest.state===reading.state?model:null));
+    const latest=call(payment.ref);
+    const item=await write(all=>Bank.create(all,payment,latest,latest.state===reading.state && latest.capture===reading.capture?model:null,draft.entry));
     draft=null;go('receipt/'+item.ref);return;
   }
   if(['cancel','approve'].includes(action)&&screen==='receipt'){await write(all=>Bank.update(all,id,action));render();return;}
@@ -188,7 +223,10 @@ async function act(action){
   if(action==='callerReport'){const b=main.querySelector('[data-act=callerReport]');native.setReport(b.dataset.received,b.dataset.reported!=='true');return render();}
   if(action==='pair'){const code=$('pin').value;if(!/^\d{8}$/.test(code))throw Error('Enter the eight-digit code shown on the laptop.');native.pair(code);syncNative();$('sync').textContent='Connecting through USB…';return;}
   if(action==='export'){
-    const item=rows.find(r=>r.ref===id);const content=JSON.stringify(item,null,2);
+    const item=rows.find(r=>r.ref===id);
+    const content=JSON.stringify({ref:item.ref,date:item.date,paise:item.paise,status:item.status,
+      policy:item.policy,policyVersion:item.policyVersion,score:item.score,signals:item.signals,hostEvidence:item.hostEvidence||null,
+      report:item.report,challenge:item.challenge,challengeReason:item.challengeReason,review:item.outcome,events:item.events},null,2);
     if(native){native.shareEvidence(content);return;}
     const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));
     const a=document.createElement('a');a.href=url;a.download=id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
@@ -204,7 +242,7 @@ async function guard(fn){if(busy)return;busy=true;try{await fn();}catch(e){rende
 document.addEventListener('click',event=>{
   const b=event.target.closest('button');if(!b)return;
   if(b.dataset.go)go(b.dataset.go);
-  else if(b.dataset.person)newDraft(people.find(p=>p.id===b.dataset.person));
+  else if(b.dataset.person)newDraft(people.find(p=>p.id===b.dataset.person),page()==='recipient'?draft:null);
   else if(b.dataset.act)guard(()=>act(b.dataset.act));
 });
 document.addEventListener('input',event=>{
@@ -218,7 +256,7 @@ document.addEventListener('submit',event=>{
     if(event.target.id==='newPayee'){
       const id=$('newId').value.trim().toLowerCase();
       if(!/^[a-z0-9][a-z0-9._-]*@[a-z][a-z0-9]*$/.test(id))throw Error('Enter a UPI ID such as name@bank.');
-      newDraft(people.find(p=>p.id===id)||{id,name:id.split('@')[0]});
+      newDraft(people.find(p=>p.id===id)||{id,name:id.split('@')[0]},draft);
     }else if(event.target.id==='details'){
       draft.paise=Bank.parseAmount($('amt').value);draft.amount=$('amt').value;draft.note=$('note').value.trim();
       if(!draft.paise||draft.paise>Bank.balance(rows))throw Error('Enter a positive amount within your balance, with up to two decimal places.');
@@ -226,6 +264,9 @@ document.addEventListener('submit',event=>{
     }else if(event.target.id==='triage'){
       const id=page().split('/')[1],answer=$('answer').value;
       await write(all=>Bank.update(all,id,'report',answer));go('receipt/'+id);
+    }else if(event.target.id==='challengeForm'){
+      const id=page().split('/')[1],answer=$('challengeReason').value;
+      await write(all=>Bank.update(all,id,'challenge',answer));go('receipt/'+id);
     }
   });
 });
@@ -240,7 +281,7 @@ if(native)setInterval(()=>{
 },2000);
 window.onNativeBack=()=>{
   const screen=page().split('/')[0];
-  const parent={present:'home',history:'home',console:'present',case:'console',receipt:'history',help:'receipt/'+page().split('/')[1],review:'amount',amount:'recipient',recipient:'home'}[screen];
+  const parent={present:'home',history:'home',console:'present',case:'console',receipt:'history',help:'receipt/'+page().split('/')[1],challenge:'receipt/'+page().split('/')[1],review:'amount',amount:'recipient',recipient:'home'}[screen];
   if(parent){go(parent);return true;}return false;
 };
 async function start(){
@@ -261,5 +302,7 @@ async function start(){
   await refresh();syncNative();
 }
 guard(start);
+if(!remoteMode)setInterval(()=>{if(!busy && rows.some(r=>r.status==='Held'&&r.reviewAfter<=Date.now()))
+  guard(async()=>{await expireDue();render();});},1000);
 if(remoteMode)setInterval(()=>{if(!busy&&['console','case'].includes(page().split('/')[0]))refresh().catch(()=>{$('error').textContent='Laptop relay disconnected. Reconnecting…';});},3000);
 

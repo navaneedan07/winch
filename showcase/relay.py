@@ -26,14 +26,16 @@ CODE = os.environ.get("WINCH_PAIR_CODE") or f"{secrets.randbelow(100_000_000):08
 if not re.fullmatch(r"[0-9]{8}",CODE):
     raise ValueError("Pairing code must contain eight digits.")
 LOCK = threading.Lock()
-FILES = {"app.js": "application/javascript", "style.css": "text/css", "engine.js": "application/javascript",
+FILES = {"winch.js": "application/javascript", "app.js": "application/javascript", "style.css": "text/css", "engine.js": "application/javascript",
          "ledger.js": "application/javascript", "language.js": "application/javascript", "index.html": "text/html"}
 OUTCOMES = {"Suspected scam", "Legitimate"}
 GEMINI_MODEL = None
 GEMMA_MODEL = "gemma3:1b"
 
 
-def gemma_assessment(facts):
+def gemma_assessment(facts,timeout=8):
+    if isinstance(facts,dict) and set(facts)=={"signals"}:
+        return assess_vector(facts["signals"],timeout)
     if not isinstance(facts,dict) or set(facts)!={"call","new_recipient","unusual_amount"}:
         raise ValueError("Invalid assessment fields")
     if facts["call"] not in {"Active","Idle","Ringing","Unknown"} or any(
@@ -52,6 +54,7 @@ def gemma_assessment(facts):
                     "A large payment to a familiar recipient is MEDIUM. "
                     "A large payment to a new recipient during a call is HIGH. Missing data is neutral."),
           "prompt":f"The customer pays {amount} to {recipient}; {context}. Assess this payment."}
+    started=time.monotonic()
     try:
         request=urllib.request.Request("http://127.0.0.1:11434/api/generate",
             data=json.dumps(body).encode(),headers={"Content-Type":"application/json"})
@@ -59,17 +62,63 @@ def gemma_assessment(facts):
             result=json.load(response)
             band=json.loads(result["response"])["band"]
             if result.get("done") and band in bands:
-                return {"model":GEMMA_MODEL,"band":band}
+                return {"model":GEMMA_MODEL,"band":band,"latencyMs":round(1000*(time.monotonic()-started)), "promptVersion":"payment-v1","inputCoverage":["S01","S05","S06"]}
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return {"model":None,"band":None}
 
 
+def assess_vector(signals,timeout):
+    ids=[f"S{i:02}" for i in range(1,14)]
+    states={"match","clear","unknown","fixture-match","fixture-clear"}
+    if not isinstance(signals,dict) or set(signals)!=set(ids) or any(
+            not isinstance(v,str) or v not in states for v in signals.values()):
+        raise ValueError("Invalid WINCH vector")
+    allowed={k for k,v in signals.items() if v in {"match","fixture-match"}}
+    names=["call active","call active at entry","window being recorded","reputation match",
+           "new beneficiary","unusual amount","rapid attempts","recent binding","security change",
+           "related challenge","unusual behaviour","ordered sequence","recent SIM event"]
+    schema={"type":"object","properties":{"band":{"type":"string","enum":["low","medium","high"] if allowed else ["low"]},
+            "reasons":{"type":"array","maxItems":min(3,len(allowed)),
+                       "items":{"type":"string","enum":sorted(allowed) or ids}}},"required":["band","reasons"]}
+    body={"model":GEMMA_MODEL,"stream":False,"format":schema,"keep_alive":"30m",
+          "options":{"temperature":0,"num_predict":50,"num_ctx":1024},
+          "system":"Assess synthetic payment risk. Unknown evidence is neutral. A call alone is common and low risk. An unusually large transfer to a new payee during a call is high risk. Cite at most three matched IDs. Without matches return low and [].",
+          "prompt":json.dumps({i:[label,signals[i]] for i,label in zip(ids,names)})}
+    start=time.monotonic()
+    result={"model":None,"band":None,"promptVersion":"vector-2","candidate":GEMMA_MODEL}
+    try:
+        req=urllib.request.Request("http://127.0.0.1:11434/api/generate",data=json.dumps(body).encode(),headers={"Content-Type":"application/json"})
+        with urllib.request.urlopen(req,timeout=timeout) as reply:
+            generated=json.load(reply)
+        raw=json.loads(generated["response"])
+        if (generated.get("done") and raw["band"] in {"low","medium","high"} and isinstance(raw["reasons"],list)
+                and all(isinstance(r,str) and r in allowed for r in raw["reasons"])
+                and (raw["band"]=="low" or raw["reasons"])):
+            result.update(model=GEMMA_MODEL,band=raw["band"],reasons=sorted(set(raw["reasons"])),status="accepted")
+        else:
+            result["status"]="invalid evidence"
+    except (OSError,ValueError,TypeError,KeyError):
+        result["status"]="unavailable or invalid"
+    return dict(result,latencyMs=round(1000*(time.monotonic()-start)))
+
+
 def decision_summary(entry,language="en"):
-    facts = {"amount_rupees": entry["paise"] / 100, "rule_score": entry["score"],
-             "recommendation": entry["policy"], "payment_status": entry["status"],
-             "signals": [{"label": s["label"], "value": s["value"], "points": s["points"]}
-                         for s in entry["signals"]]}
+    labels={
+        "S01":("Active cellular call","செயலில் உள்ள அழைப்பு","चालू कॉल"),
+        "S02":("Call at payment entry","பணம் செலுத்தத் தொடங்கியபோது அழைப்பு","भुगतान शुरू करते समय कॉल"),
+        "S03":("Recorded app window","செயலித் திரை பதிவு","ऐप स्क्रीन की रिकॉर्डिंग"),
+        "S04":("Caller reputation match","புகாரளிக்கப்பட்ட அழைப்பாளர்","कॉलर रिपोर्ट का मिलान"),
+        "S05":("New beneficiary","புதிய பயனாளி","नया लाभार्थी"),
+        "S06":("Unusual amount","வழக்கத்திற்கு மாறான தொகை","असामान्य राशि"),
+        "S07":("Repeated attempts","தொடர் முயற்சிகள்","बार-बार प्रयास"),
+        "S08":("Recent device binding","சமீபத்திய சாதனப் பதிவு","हाल का डिवाइस पंजीकरण"),
+        "S09":("Security change","பாதுகாப்பு மாற்றம்","सुरक्षा सेटिंग में बदलाव"),
+        "S10":("Related challenge","தொடர்புடைய சரிபார்ப்பு","संबंधित सत्यापन"),
+        "S11":("Unusual behaviour","வழக்கத்திற்கு மாறான செயல்பாடு","असामान्य गतिविधि"),
+        "S12":("Related sequence","தொடர்புடைய நிகழ்வுகள்","संबंधित घटनाक्रम"),
+        "S13":("Recent SIM or device event","சமீபத்திய சிம் அல்லது சாதன நிகழ்வு","हाल की सिम या डिवाइस घटना")}
+    eligible={s["id"]:s["points"] for s in entry["signals"] if s.get("id") in labels and s.get("points",0)>0}
     reasons = [s["label"] for s in entry["signals"] if s["points"]]
     fallback = (f"The bank applied its {entry['policy'].lower()} policy at a demo score of "
                 f"{entry['score']}/100. Contributing signals: {', '.join(reasons) or 'none'}. "
@@ -82,11 +131,11 @@ def decision_summary(entry,language="en"):
         policies={"Allow":"अनुमति","Warn":"चेतावनी","Hold":"रोक"}
         statuses={"Paid":"भुगतान हुआ","Cancelled":"रद्द","Held":"रुका हुआ","Needs confirmation":"पुष्टि आवश्यक"}
         fallback=f"स्कोर {entry['score']}/100 है। बैंक का निर्णय: {policies.get(entry['policy'],entry['policy'])}। भुगतान की स्थिति: {statuses.get(entry['status'],entry['status'])}।"
-    if not GEMINI_MODEL or not os.getenv("GEMINI_API_KEY"):
+    if not eligible or not GEMINI_MODEL or not os.getenv("GEMINI_API_KEY"):
         return {"source": "Rule-based summary", "text": fallback}
-    body = {"systemInstruction": {"parts": [{"text": "Summarize these synthetic bank decision facts in two sentences. Distinguish the recommendation from the final payment status. Use only supplied facts. Never infer criminal intent, probability, or prevented losses."}]},
-            "contents": [{"parts": [{"text": "Write in "+{"en":"English","ta":"Tamil","hi":"Hindi"}.get(language,"English")+". "+json.dumps(facts)}]}],
-            "generationConfig": {"temperature": 0, "maxOutputTokens": 400}}
+    body = {"contents": [{"parts": [{"text": "Choose up to three supplied synthetic reason IDs in order of importance. "+json.dumps(eligible)}]}],
+            "generationConfig": {"temperature":0,"maxOutputTokens":256,"responseMimeType":"application/json",
+                "responseSchema":{"type":"ARRAY","items":{"type":"STRING","enum":sorted(eligible)}}}}
     request = urllib.request.Request(
         f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent",
         data=json.dumps(body).encode(), headers={"Content-Type":"application/json",
@@ -95,8 +144,11 @@ def decision_summary(entry,language="en"):
         with urllib.request.urlopen(request, timeout=5) as response:
             parts=json.load(response)["candidates"][0]["content"]["parts"]
             summary=" ".join(p.get("text","") for p in parts if not p.get("thought")).strip()
-            if summary:
-                return {"source":"Gemini-generated summary · verify against signals","text":summary}
+            selected=json.loads(summary)
+            if isinstance(selected,list) and 1<=len(selected)<=3 and all(isinstance(i,str) and i in eligible for i in selected) and len(set(selected))==len(selected):
+                index={"en":0,"ta":1,"hi":2}.get(language,0)
+                explanation=", ".join(labels[i][index] for i in selected)
+                return {"source":"Gemini-selected reasons · "+GEMINI_MODEL,"text":fallback+" "+explanation+".","reasonIds":selected}
     except (OSError, ValueError, KeyError, IndexError, TypeError):
         pass
     return {"source":"Rule-based summary · Gemini unavailable","text":fallback}

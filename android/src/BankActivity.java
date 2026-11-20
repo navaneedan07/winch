@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.telephony.TelephonyManager;
 import android.webkit.*;
@@ -17,13 +18,21 @@ import org.json.JSONObject;
 public class BankActivity extends Activity {
     private static final String ORIGIN="https://app.winch.invalid/";
     private WebView view;
+    private in.winch.sdk.WinchSignals signals;
+    @Override public void onStart(){super.onStart();signals.onStart();}
+    @Override public void onStop(){signals.onStop();super.onStop();}
     private final ExecutorService uploads=Executors.newSingleThreadExecutor();
     private final ExecutorService inference=Executors.newSingleThreadExecutor();
     private volatile String status="Enter the pairing code from the laptop relay.";
     private String pairingCode(){return getPreferences(MODE_PRIVATE).getString("pair","");}
+    private static boolean trustedOrigin(Uri uri){
+        return uri!=null&&"https".equalsIgnoreCase(uri.getScheme())&&"app.winch.invalid".equalsIgnoreCase(uri.getHost())&&
+            (uri.getPort()==-1||uri.getPort()==443)&&uri.getUserInfo()==null;
+    }
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        signals=new in.winch.sdk.WinchSignals(this);
         getWindow().setStatusBarColor(0xff392653);
         getWindow().setNavigationBarColor(0xff282235);
         view=new WebView(this);
@@ -34,13 +43,13 @@ public class BankActivity extends Activity {
         view.setWebChromeClient(new WebChromeClient());
         view.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView web,WebResourceRequest req){
-                return !req.getUrl().toString().startsWith(ORIGIN);
+                return !trustedOrigin(req.getUrl());
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView web,WebResourceRequest req){
-                String url=req.getUrl().toString();
-                if(url.startsWith(ORIGIN)){
-                    String path=req.getUrl().getPath().substring(1);
-                    if(path.matches("index\\.html|style\\.css|app\\.js|engine\\.js|ledger\\.js|language\\.js")){
+                Uri uri=req.getUrl();
+                if(trustedOrigin(uri)&&"GET".equals(req.getMethod())&&uri.getQuery()==null&&uri.getFragment()==null){
+                    String path=uri.getPath().substring(1);
+                    if(path.matches("index\\.html|style\\.css|winch\\.js|app\\.js|engine\\.js|ledger\\.js|language\\.js")){
                         String type=path.endsWith(".html")?"text/html":path.endsWith(".css")?"text/css":"application/javascript";
                         try{return new WebResourceResponse(type,"UTF-8",getAssets().open(path));}catch(IOException ignored){}
                     }
@@ -63,29 +72,16 @@ public class BankActivity extends Activity {
     @Override public void onDestroy(){uploads.shutdownNow();inference.shutdownNow();super.onDestroy();}
 
     private final class Device {
+        @JavascriptInterface public void openCallProtection(){runOnUiThread(()->startActivity(new Intent(BankActivity.this,CallVoiceActivity.class)));}
+        @JavascriptInterface public int hostRecordingState(){return signals.hostRecordingState();}
+        @JavascriptInterface public int hostWindowCaptureState(){return signals.hostWindowCaptureState();}
+        @JavascriptInterface public String beginPayment(String attempt){return signals.beginPayment(attempt);}
+        @JavascriptInterface public String observeBeforeSubmit(String attempt){return signals.observeBeforeSubmit(attempt);}
+        @JavascriptInterface public String signalCapabilities(){return signals.capabilities().toString();}
         @JavascriptInterface public String callState(){
-            if(checkSelfPermission(Manifest.permission.READ_PHONE_STATE)!=PackageManager.PERMISSION_GRANTED)return "Unknown";
-            if(!getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY))return "Unknown";
-            try {
-                TelephonyManager tm=getSystemService(TelephonyManager.class);
-                if(tm==null)return "Unknown";
-                int state=TelephonyManager.CALL_STATE_IDLE;
-                if(android.os.Build.VERSION.SDK_INT>=31){
-                    android.telephony.SubscriptionManager subscriptions=getSystemService(android.telephony.SubscriptionManager.class);
-                    java.util.List<android.telephony.SubscriptionInfo> active=subscriptions==null?null:subscriptions.getActiveSubscriptionInfoList();
-                    if(active==null||active.isEmpty())state=tm.getCallStateForSubscription();
-                    else for(android.telephony.SubscriptionInfo subscription:active){
-                        int line=tm.createForSubscriptionId(subscription.getSubscriptionId()).getCallStateForSubscription();
-                        if(line==TelephonyManager.CALL_STATE_OFFHOOK)state=line;
-                        else if(line==TelephonyManager.CALL_STATE_RINGING&&state!=TelephonyManager.CALL_STATE_OFFHOOK)state=line;
-                    }
-                }else state=tm.getCallState();
-                if(state==TelephonyManager.CALL_STATE_RINGING){
-                    IncomingState.observe(BankActivity.this,TelephonyManager.EXTRA_STATE_RINGING);return "Ringing";
-                }
-                if(state==TelephonyManager.CALL_STATE_OFFHOOK)return "Active";
-                return "Idle";
-            }catch(RuntimeException ex){return "Unknown";}
+            String state=signals.callState();
+            if("Ringing".equals(state))IncomingState.observe(BankActivity.this,TelephonyManager.EXTRA_STATE_RINGING);
+            return state;
         }
         @JavascriptInterface public void requestCallPermission(){runOnUiThread(()->requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE},1));}
         @JavascriptInterface public void requestSavedCallerAccess(){runOnUiThread(()->requestPermissions(new String[]{Manifest.permission.READ_CONTACTS},3));}

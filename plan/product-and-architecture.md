@@ -6,7 +6,7 @@ For the partner SDK contract, customer and administrator interfaces, and impleme
 
 WINCH scores a payment before the issuing bank authorises it. WINCH returns a recommendation and reason codes. The bank's own system decides whether to allow, ask for verification, hold, or decline. WINCH does not connect to UPI rails or NPCI's switch.
 
-The proposed bank-app SDK may collect permission-based call state and device risk indicators. The bank supplies payment and account events such as new beneficiary, amount, device registration, limit change, and OTP timing where available. Calls are never recorded or analysed for speech. Unknown or unavailable signals remain unknown.
+The proposed bank-app SDK may collect permission-based call state and device risk indicators. The bank supplies payment and account events such as new beneficiary, amount, device registration, limit change, and OTP timing where available. A separate, opt-in speech prototype can analyse provider-supplied call windows; ordinary Android apps do not gain direct cellular-call audio capture. The speech extension is not yet part of the approved production SDK. Unknown or unavailable signals remain unknown.
 
 The app channel matters. A bank's own app can display a WINCH warning. For payments initiated in another UPI app, the issuing bank can use bank-side signals at authorisation and may send an out-of-band alert. The bank cannot inject a prompt into another provider's app through this design.
 

@@ -1,0 +1,14 @@
+﻿<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WINCH voice lab</title>
+<style>body{font:1rem/1.55 system-ui,sans-serif;color:#143d40;max-width:38rem;margin:8vh auto;padding:1.5rem}button{background:#125453;color:white;border:0;border-radius:.4rem;padding:.7rem 1rem;font:inherit}a{color:#125453}</style>
+<h1>WINCH voice lab</h1><p>Start a live internet call between a customer and a caller. Both participants choose whether WINCH may listen to the caller’s microphone and check for risky requests on this laptop.</p>
+<button id="create">Create private call invitations</button><div id="links" role="status"></div>
+<script>
+document.getElementById('create').onclick=async()=>{
+ const links=document.getElementById('links');links.replaceChildren();
+ try{const response=await fetch('/voice/new',{method:'POST'});if(!response.ok)throw Error();
+ for(const seat of await response.json()){
+   const a=document.createElement('a');a.href='/room#'+new URLSearchParams({room:seat.room,role:seat.role,invite:seat.invite});a.textContent='Join as '+seat.role;a.target='_blank';a.rel='noreferrer noopener';
+   const p=document.createElement('p');p.append(a);links.append(p);
+ }}catch{links.textContent='Could not create invitations. Open this lab at 127.0.0.1.';}
+};
+</script></html>

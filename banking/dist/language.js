@@ -1,6 +1,17 @@
 'use strict';
 const Language=(()=>{
   const entries=[
+['Call speech protection','அழைப்புப் பேச்சுப் பாதுகாப்பு','कॉल पर बातचीत की सुरक्षा'],
+['Expired','காலாவதியானது','समय समाप्त'],
+['Cooling-off ends','காத்திருப்புக் காலம் முடியும் நேரம்','प्रतीक्षा अवधि समाप्त होगी'],
+['Challenge this decision','இந்த முடிவை மறுபரிசீலிக்கக் கோரவும்','इस निर्णय की समीक्षा माँगें'],
+['Review requested','மறுபரிசீலனை கோரப்பட்டது','समीक्षा का अनुरोध किया गया'],
+['Recording visible','செயலித் திரை பதிவாகிறது','ऐप की स्क्रीन रिकॉर्ड हो रही है'],
+['Recording not visible','செயலித் திரை பதிவாகவில்லை','ऐप की स्क्रीन रिकॉर्ड नहीं हो रही है'],
+['Rules alone','விதிகளின் அடிப்படையில் மட்டும்','केवल नियमों के आधार पर'],
+['Policy version','கொள்கைப் பதிப்பு','नीति संस्करण'],
+['Recent transfer attempts','சமீபத்திய பணப் பரிமாற்ற முயற்சிகள்','हाल के भुगतान प्रयास'],
+['Active call at payment entry','பணம் செலுத்தத் தொடங்கியபோது அழைப்பு','भुगतान शुरू करते समय कॉल'],
 ['Personal banking','தனிநபர் வங்கி','व्यक्तिगत बैंकिंग'],
 ['Hello, Ananya','வணக்கம், அனன்யா','नमस्ते, अनन्या'],
 ['Available balance','கிடைக்கும் இருப்பு','उपलब्ध शेष राशि'],
@@ -90,6 +101,29 @@ const Language=(()=>{
     ['Connecting through USB…','USB மூலம் இணைக்கப்படுகிறது…','USB से जोड़ा जा रहा है…'],
     ['Caller safety','அழைப்புப் பாதுகாப்பு','कॉलर सुरक्षा'],['View call details','அழைப்பு விவரங்கள்','कॉल विवरण देखें']
   );
+  entries.push(
+    ['Recovery assistant','மீட்பு உதவியாளர்','रिकवरी सहायक'],
+    ['Review this payment decision','இந்தக் கட்டண முடிவை மீளாய்வு செய்யவும்','इस भुगतान निर्णय की समीक्षा करें'],
+    ['Customer review','வாடிக்கையாளர் மீளாய்வு','ग्राहक समीक्षा'],
+    ['Tell the bank what you want reviewed. This demo saves your choice locally; it does not send a request.','எதை மீளாய்வு செய்ய வேண்டும் என்பதைத் தெரிவிக்கவும். இந்த மாதிரி உங்கள் தேர்வை இந்தச் சாதனத்தில் மட்டும் சேமிக்கும்; கோரிக்கையை அனுப்பாது.','बताएँ कि आप किस बात की समीक्षा चाहते हैं। यह डेमो आपका चयन इसी डिवाइस पर सहेजता है; अनुरोध भेजता नहीं है।'],
+    ['What should the bank review?','வங்கி எதை மீளாய்வு செய்ய வேண்டும்?','बैंक किस बात की समीक्षा करे?'],
+    ['The recipient is someone I know','இந்தப் பெறுநரை எனக்குத் தெரியும்','मैं इस प्राप्तकर्ता को जानता/जानती हूँ'],
+    ['I expected this payment','இந்தப் பணப்பரிவர்த்தனையை நான் எதிர்பார்த்தேன்','मुझे इस भुगतान की उम्मीद थी'],
+    ['I need help deciding','முடிவு செய்ய எனக்கு உதவி தேவை','निर्णय लेने में मुझे मदद चाहिए'],
+    ['Something else','வேறு காரணம்','कुछ और'],
+    ['Send review request','மீளாய்வு கோரிக்கையை அனுப்பு','समीक्षा अनुरोध भेजें'],
+    ['Your request is saved in this demo. It has not reached a bank.','உங்கள் கோரிக்கை இந்த மாதிரியில் சேமிக்கப்பட்டது. அது வங்கியை அடையவில்லை.','आपका अनुरोध इस डेमो में सहेजा गया है। यह बैंक तक नहीं पहुँचा है।'],
+    ['Choose the closest description. For real support, use your bank’s official app or the number on your card.','உங்களுக்கு மிகவும் பொருந்தும் விளக்கத்தைத் தேர்ந்தெடுக்கவும். உண்மையான உதவிக்கு, வங்கியின் அதிகாரப்பூர்வ செயலி அல்லது அட்டையில் உள்ள எண்ணைப் பயன்படுத்தவும்.','सबसे सही विकल्प चुनें। वास्तविक सहायता के लिए बैंक का आधिकारिक ऐप या कार्ड पर दिया नंबर इस्तेमाल करें।'],
+    ['I sent this payment and need urgent help','இந்தப் பணத்தை அனுப்பிவிட்டேன்; உடனடி உதவி தேவை','मैंने यह भुगतान भेज दिया है और मुझे तुरंत मदद चाहिए'],
+    ['End the call. Open your bank’s official app or use the number on your card to secure the account and report the disclosure.','அழைப்பை நிறுத்தவும். கணக்கைப் பாதுகாக்கவும் தகவல் பகிர்ந்ததைப் புகாரளிக்கவும் வங்கியின் அதிகாரப்பூர்வ செயலி அல்லது அட்டையில் உள்ள எண்ணைப் பயன்படுத்தவும்.','कॉल समाप्त करें। खाते को सुरक्षित करने और जानकारी साझा होने की सूचना देने के लिए बैंक का आधिकारिक ऐप या कार्ड पर दिया नंबर इस्तेमाल करें।'],
+    ['Open your bank’s official dispute channel and give them this payment reference.','வங்கியின் அதிகாரப்பூர்வ புகார் வழியைத் திறந்து இந்தப் பரிவர்த்தனை குறிப்பை வழங்கவும்.','बैंक के आधिकारिक शिकायत माध्यम पर यह भुगतान संदर्भ दें।'],
+    ['Contact your bank now using its official app or the number on your card; share the payment reference.','வங்கியின் அதிகாரப்பூர்வ செயலி அல்லது அட்டையில் உள்ள எண்ணைப் பயன்படுத்தி உடனே தொடர்புகொண்டு பரிவர்த்தனை குறிப்பை வழங்கவும்.','बैंक के आधिकारिक ऐप या कार्ड पर दिए नंबर से अभी संपर्क करें और भुगतान संदर्भ दें।'],
+    ['End the call and verify the request with the person using a number you already trust. Never send money to a so-called safe account.','அழைப்பை நிறுத்தி, உங்களுக்கு ஏற்கெனவே தெரிந்த எண்ணைப் பயன்படுத்தி அந்த நபரிடம் கோரிக்கையை உறுதிப்படுத்தவும். “பாதுகாப்பான கணக்கு” என்று கூறப்படும் கணக்கிற்கு பணம் அனுப்ப வேண்டாம்.','कॉल समाप्त करें और पहले से भरोसेमंद नंबर पर उस व्यक्ति से अनुरोध की पुष्टि करें। तथाकथित सुरक्षित खाते में कभी पैसे न भेजें।'],
+    ['This demo records the selection on this device; it does not contact a bank.','இந்த மாதிரி உங்கள் தேர்வை இந்தச் சாதனத்தில் பதிவு செய்கிறது; வங்கியைத் தொடர்புகொள்ளாது.','यह डेमो आपका चयन इस डिवाइस पर दर्ज करता है; बैंक से संपर्क नहीं करता।'],
+    ['Cooling-off period ended. No payment was sent.','காத்திருப்பு காலம் முடிந்தது. பணம் அனுப்பப்படவில்லை.','प्रतीक्षा अवधि समाप्त हुई। भुगतान नहीं भेजा गया।'],
+    ['If you still want to pay, start a new transfer and review the recipient and amount.','இன்னும் பணம் அனுப்ப விரும்பினால், புதிய பரிமாற்றத்தைத் தொடங்கி பெறுநரையும் தொகையையும் சரிபார்க்கவும்.','यदि आप फिर भी भुगतान करना चाहते हैं, नया ट्रांसफ़र शुरू करें और प्राप्तकर्ता व राशि जाँचें।'],
+    ['Capture diagnostic does not indicate remote access. Metadata only; no call audio or phone numbers.','திரைப் பதிவு குறிப்பு தொலைநிலை அணுகலைக் குறிக்காது. மெட்டாடேட்டா மட்டும்; அழைப்பு ஒலியோ தொலைபேசி எண்களோ இல்லை.','स्क्रीन कैप्चर संकेत रिमोट एक्सेस नहीं बताता। केवल मेटाडेटा; कॉल ऑडियो या नंबर नहीं।']
+  );
   const dict=new Map(entries.map(([en,ta,hi])=>[en,{ta,hi}]));
   const supported=['en','ta','hi'];
   let lang=localStorage.getItem('winch-language')||navigator.language.split('-')[0];
@@ -97,6 +131,7 @@ const Language=(()=>{
   function text(value){
     if(lang==='en')return value;
     const raw=value.trim();const direct=dict.get(raw)?.[lang];if(direct)return direct;
+    if(/^\d+ attempts in five minutes$/.test(raw))return raw.split(' ')[0]+(lang==='ta'?' முயற்சிகள் ஐந்து நிமிடங்களில்':' प्रयास पाँच मिनट में');
     if(raw.includes(' · '))return raw.split(' · ').map(text).join(' · ');
     if(raw.endsWith('.')&&dict.has(raw.slice(0,-1)))return text(raw.slice(0,-1))+'.';
     if(raw.endsWith(' has not been sent'))return raw.split(' ')[0]+(lang==='ta'?' அனுப்பப்படவில்லை':' नहीं भेजे गए');
