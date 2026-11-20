@@ -49,3 +49,9 @@ local.properties
 .DS_Store
 Thumbs.db
 /partner/gateway.env
+
+# Android demo (Kekava engine + WINCH SDK + bank app)
+android-demo/.gradle/
+android-demo/.kotlin/
+android-demo/build/
+android-demo/*/build/
