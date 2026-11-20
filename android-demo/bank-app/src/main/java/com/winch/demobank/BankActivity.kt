@@ -3,8 +3,11 @@ package com.winch.demobank
 import android.Manifest
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.InputType
+import android.view.Gravity
+import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -15,6 +18,7 @@ import `in`.winch.sdk.WinchSignals
 import com.example.calllang.CallRisk
 import com.example.calllang.Guidance
 import com.example.calllang.MainActivity
+import com.example.calllang.ScamDetector
 import com.example.calllang.Settings
 import com.example.calllang.Ui
 import com.example.calllang.Ui.Tone
@@ -35,89 +39,66 @@ class BankActivity : AppCompatActivity() {
 
     private lateinit var winch: WinchSignals
     private lateinit var balance: TextView
-    private lateinit var heroChips: LinearLayout
-    private lateinit var protectTitle: TextView
-    private lateinit var protectCaption: TextView
-    private lateinit var protectChip: LinearLayout
+    private lateinit var accountLine: LinearLayout
+    private lateinit var protectHost: LinearLayout
     private lateinit var guidanceHost: LinearLayout
     private lateinit var statusHost: LinearLayout
     private lateinit var amount: EditText
     private lateinit var payBtn: android.widget.Button
-    private val payeeRows = mutableListOf<LinearLayout>()
+    private val payeeRows = mutableListOf<Pair<LinearLayout, View>>()
     private val liveRender: () -> Unit = { render() }
+
+    private fun dp(n: Int) = Ui.dp(this, n)
 
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
         PaymentGate.init(this)
         winch = WinchSignals(this); PaymentGate.attachSignals(winch)
 
-        val sc = Ui.screen(this, "Demo Bank", "Savings and UPI", right = Ui.chipOnDark(this, "Protected by WINCH"))
+        val sc = Ui.screen(this, "Demo Bank", "Savings and UPI", right = Ui.text(this, "Protected by WINCH", 12.5f, Ui.BRAND, true))
         val c = sc.content
 
-        // Account card
-        val hero = Ui.gradientCard(this, Ui.NAVY, Ui.BLUE, top = 12)
-        hero.addView(Ui.text(this, "Savings account \u2022\u2022\u2022\u2022 4821", 13f, Color.parseColor("#C9D6EA")))
-        balance = Ui.text(this, "", 34f, Color.WHITE, true).apply { setPadding(0, Ui.dp(this@BankActivity, 6), 0, Ui.dp(this@BankActivity, 2)) }
-        hero.addView(balance)
-        hero.addView(Ui.text(this, "Available balance", 12f, Color.parseColor("#C9D6EA")))
-        heroChips = Ui.horizontal(this).apply { layoutParams = Ui.lp(this@BankActivity, 14) }
-        hero.addView(heroChips)
-        c.addView(hero)
+        // The account, set like a passbook line: figures in serif, no card around it
+        c.addView(Ui.caption(this, "Savings account ending 4821").apply { setPadding(0, dp(18), 0, 0) })
+        balance = Ui.serif(this, "", 42f).apply { setPadding(0, dp(2), 0, dp(2)) }
+        c.addView(balance)
+        accountLine = Ui.horizontal(this); c.addView(accountLine)
 
-        // WINCH protection strip
-        val strip = Ui.card(this)
-        val row = Ui.horizontal(this)
-        val col = Ui.vertical(this)
-        protectTitle = Ui.title(this, "WINCH protection is on")
-        protectCaption = Ui.caption(this, "")
-        col.addView(protectTitle); col.addView(protectCaption)
-        row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
-        protectChip = Ui.horizontal(this)
-        row.addView(protectChip)
-        strip.addView(row)
-        strip.addView(Ui.button(this, "Open WINCH Shield", Ui.Style.SECONDARY, 12) { startActivity(Intent(this, WinchShieldActivity::class.java)) })
-        c.addView(strip)
-
+        protectHost = Ui.vertical(this).apply { layoutParams = Ui.lp(this@BankActivity, 18) }; c.addView(protectHost)
         guidanceHost = Ui.vertical(this); c.addView(guidanceHost)
 
         // Send money
-        val pay = Ui.card(this)
-        pay.addView(Ui.title(this, "Send money"))
-        pay.addView(Ui.caption(this, "Pay to"))
-        payees.forEachIndexed { i, p -> pay.addView(payeeRow(i, p)) }
-        pay.addView(Ui.caption(this, "Amount").apply { setPadding(0, Ui.dp(this@BankActivity, 16), 0, 0) })
-        val amountRow = Ui.horizontal(this).apply {
-            background = Ui.box(this@BankActivity, Ui.BG, 12, Ui.BORDER); setPadding(Ui.dp(this@BankActivity, 14), Ui.dp(this@BankActivity, 4), Ui.dp(this@BankActivity, 14), Ui.dp(this@BankActivity, 4))
-            layoutParams = Ui.lp(this@BankActivity, 6)
-        }
-        amountRow.addView(Ui.text(this, "\u20B9", 26f, Ui.MUTED, true))
+        c.addView(Ui.heading(this, "Send money"))
+        c.addView(Ui.rule(this))
+        payees.forEachIndexed { i, p -> c.addView(payeeRow(i, p)); c.addView(Ui.rule(this)) }
+        c.addView(Ui.caption(this, "Amount").apply { setPadding(0, dp(22), 0, 0) })
+        val amountRow = Ui.horizontal(this).apply { layoutParams = Ui.lp(this@BankActivity, 2) }
+        amountRow.addView(Ui.serif(this, "\u20B9", 30f, Ui.MUTED))
         amount = EditText(this).apply {
-            hint = "0"; inputType = InputType.TYPE_CLASS_NUMBER; textSize = 26f; setTextColor(Ui.INK); setHintTextColor(Ui.FAINT)
-            background = null; setPadding(Ui.dp(this@BankActivity, 10), Ui.dp(this@BankActivity, 8), 0, Ui.dp(this@BankActivity, 8))
+            hint = "0"; inputType = InputType.TYPE_CLASS_NUMBER; textSize = 30f; setTextColor(Ui.INK); setHintTextColor(Ui.FAINT)
+            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD); background = null; setPadding(dp(10), dp(6), 0, dp(6))
         }
-        amountRow.addView(amount, LinearLayout.LayoutParams(0, -2, 1f))
-        pay.addView(amountRow)
-        val quick = Ui.horizontal(this).apply { layoutParams = Ui.lp(this@BankActivity, 10) }
+        amountRow.addView(amount, Ui.weight())
+        c.addView(amountRow)
+        c.addView(View(this).apply { setBackgroundColor(Ui.BORDER); layoutParams = Ui.lp(this@BankActivity, 0).apply { height = dp(1) } })
+        val quick = Ui.horizontal(this).apply { layoutParams = Ui.lp(this@BankActivity, 14) }
         listOf(500, 5000, 15000, 48000).forEach { v ->
-            quick.addView(Ui.chip(this, "\u20B9" + String.format(Locale("en", "IN"), "%,d", v), Tone.INFO).apply {
+            quick.addView(Ui.tag(this, Ui.inr(v), Tone.INFO).apply {
                 setOnClickListener { amount.setText(v.toString()) }
-                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { rightMargin = Ui.dp(this@BankActivity, 8) }
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(10) }
             })
         }
-        pay.addView(quick)
-        payBtn = Ui.button(this, "Pay", Ui.Style.PRIMARY, 16) { startPayment() }
-        pay.addView(payBtn)
-        c.addView(pay)
-
+        c.addView(quick)
+        payBtn = Ui.button(this, "Pay", Ui.Style.PRIMARY, 20) { startPayment() }
+        c.addView(payBtn)
         statusHost = Ui.vertical(this); c.addView(statusHost)
 
-        // Settings and layers
-        c.addView(Ui.overline(this, "Settings"))
-        val set = Ui.card(this, top = 0)
-        set.addView(Ui.button(this, "Consents and permissions", Ui.Style.SECONDARY, 0) { showConsent() })
-        set.addView(Ui.button(this, "Bank risk server address", Ui.Style.SECONDARY) { askServer() })
-        set.addView(Ui.button(this, "Kekava Call Engine", Ui.Style.GHOST) { startActivity(Intent(this, MainActivity::class.java)) })
-        c.addView(set)
+        // Settings, as a plain list
+        c.addView(Ui.heading(this, "Settings"))
+        c.addView(Ui.rule(this))
+        c.addView(settingRow("Consents and permissions") { showConsent() })
+        c.addView(settingRow("Bank risk server address") { askServer() })
+        c.addView(settingRow("Kekava Call Engine") { startActivity(Intent(this, MainActivity::class.java)) })
 
         setContentView(sc.root)
         refreshPayees()
@@ -129,27 +110,34 @@ class BankActivity : AppCompatActivity() {
     }
     override fun onStop() { winch.onStop(); PaymentGate.onChange = null; CallRisk.removeListener(liveRender); super.onStop() }
 
-    // ---------------------------------------------------------------- payee list
+    // ---------------------------------------------------------------- rows
+    private fun settingRow(label: String, onClick: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; setOnClickListener { onClick() }
+        val r = Ui.horizontal(this@BankActivity).apply { setPadding(0, dp(15), 0, dp(15)) }
+        r.addView(Ui.text(this@BankActivity, label, 15f, Ui.INK), Ui.weight())
+        r.addView(Ui.text(this@BankActivity, "\u203A", 22f, Ui.FAINT))
+        addView(r); addView(Ui.rule(this@BankActivity))
+    }
+
     private fun payeeRow(i: Int, p: Payee): LinearLayout {
-        val row = Ui.horizontal(this).apply {
-            setPadding(Ui.dp(this@BankActivity, 12), Ui.dp(this@BankActivity, 10), Ui.dp(this@BankActivity, 12), Ui.dp(this@BankActivity, 10))
-            layoutParams = Ui.lp(this@BankActivity, 8); setOnClickListener { selected = i; refreshPayees() }
-        }
+        val row = Ui.horizontal(this).apply { setOnClickListener { selected = i; refreshPayees() } }
+        val mark = View(this).apply { setBackgroundColor(Ui.GOLD); layoutParams = LinearLayout.LayoutParams(dp(3), dp(44)) }
         val initials = p.name.split(" ").take(2).joinToString("") { it.take(1) }.uppercase()
-        val avatar = Ui.text(this, initials, 14f, Color.WHITE, true).apply {
-            background = Ui.circle(if (p.isNew) Color.parseColor("#B54708") else Ui.BLUE); gravity = android.view.Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(Ui.dp(this@BankActivity, 40), Ui.dp(this@BankActivity, 40)).apply { rightMargin = Ui.dp(this@BankActivity, 12) }
+        val avatar = Ui.text(this, initials, 13f, if (p.isNew) Ui.fg(Tone.WARNING) else Ui.BRAND, true).apply {
+            background = Ui.circle(Color.TRANSPARENT, if (p.isNew) Ui.fg(Tone.WARNING) else Ui.BRAND); gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { leftMargin = dp(14); rightMargin = dp(14) }
         }
-        val names = Ui.vertical(this).apply { addView(Ui.text(this@BankActivity, p.name, 15f, Ui.INK, true)); addView(Ui.caption(this@BankActivity, p.sub)) }
-        row.addView(avatar); row.addView(names, LinearLayout.LayoutParams(0, -2, 1f))
-        if (p.isNew) row.addView(Ui.chip(this, "New", Tone.WARNING))
-        payeeRows.add(row)
+        val names = Ui.vertical(this).apply { setPadding(0, dp(13), 0, dp(13)); addView(Ui.text(this@BankActivity, p.name, 15.5f, Ui.INK, true)); addView(Ui.caption(this@BankActivity, p.sub)) }
+        row.addView(mark); row.addView(avatar); row.addView(names, Ui.weight())
+        if (p.isNew) row.addView(Ui.tag(this, "New", Tone.WARNING).apply { layoutParams = LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(8) } })
+        payeeRows.add(row to mark)
         return row
     }
 
     private fun refreshPayees() {
-        payeeRows.forEachIndexed { i, r ->
-            r.background = if (i == selected) Ui.box(this, Color.parseColor("#EAF2FF"), 12, Ui.BLUE) else Ui.box(this, Ui.SURFACE, 12, Ui.BORDER)
+        payeeRows.forEachIndexed { i, (row, mark) ->
+            row.setBackgroundColor(if (i == selected) Ui.BRAND_SOFT else Color.TRANSPARENT)
+            mark.visibility = if (i == selected) View.VISIBLE else View.INVISIBLE
         }
     }
 
@@ -163,26 +151,28 @@ class BankActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        balance.text = "\u20B9" + String.format(Locale("en", "IN"), "%,d", PaymentGate.balance)
+        balance.text = Ui.inr(PaymentGate.balance)
 
-        heroChips.removeAllViews()
-        heroChips.addView(Ui.chipOnDark(this, if (Recovery.cardBlocked(this)) "Card blocked" else "Card active"))
-        heroChips.addView(Ui.gap(this, 0).apply { layoutParams = LinearLayout.LayoutParams(Ui.dp(this@BankActivity, 8), 1) })
-        heroChips.addView(Ui.chipOnDark(this, if (Recovery.upiBlocked(this)) "UPI blocked" else "UPI active"))
+        accountLine.removeAllViews()
+        val cardBlocked = Recovery.cardBlocked(this); val upiBlocked = Recovery.upiBlocked(this)
+        accountLine.addView(Ui.word(this, if (cardBlocked) "Card blocked" else "Card active", if (cardBlocked) Tone.DANGER else Tone.SUCCESS))
+        accountLine.addView(Ui.text(this, "      ", 12f))
+        accountLine.addView(Ui.word(this, if (upiBlocked) "UPI blocked" else "UPI active", if (upiBlocked) Tone.DANGER else Tone.SUCCESS))
 
-        // protection strip
+        // protection
+        protectHost.removeAllViews()
         val onCall = PaymentGate.callNow()
-        protectCaption.text = when {
-            onCall -> "You are on a call. Kekava is checking it for scam signs."
-            CallRisk.inWindow() && CallRisk.verdict != com.example.calllang.ScamDetector.Verdict.CLEAR -> "Recent call looked risky. Extra checks are on."
-            else -> "No active call. Your payments are checked by the bank."
+        if (onCall) {
+            protectHost.addView(Ui.band(this, Tone.WARNING, "You are on a call", listOf("Kekava is checking it for scam signs. The bank checks every payment before money leaves."), 0))
+        } else {
+            val recentRisky = CallRisk.inWindow() && CallRisk.verdict != ScamDetector.Verdict.CLEAR
+            protectHost.addView(Ui.text(this, if (recentRisky) "Your last call looked risky, so extra checks are on." else "No active call. WINCH checks every payment before money leaves.", 14f, Ui.MUTED))
         }
-        protectChip.removeAllViews()
-        protectChip.addView(Ui.chip(this, if (onCall) "On a call" else "No call", if (onCall) Tone.WARNING else Tone.SUCCESS))
+        protectHost.addView(Ui.button(this, "Open WINCH Shield", Ui.Style.SECONDARY, 12) { startActivity(Intent(this, WinchShieldActivity::class.java)) })
 
         guidanceHost.removeAllViews()
         Guidance.now()?.let { g ->
-            guidanceHost.addView(Ui.alert(this, when (g.level) { Guidance.Level.DANGER -> Tone.DANGER; Guidance.Level.CAUTION -> Tone.WARNING; else -> Tone.INFO }, g.headline, g.steps))
+            guidanceHost.addView(Ui.band(this, when (g.level) { Guidance.Level.DANGER -> Tone.DANGER; Guidance.Level.CAUTION -> Tone.WARNING; else -> Tone.INFO }, g.headline, g.steps, 14))
         }
 
         // payment outcome
@@ -192,14 +182,14 @@ class BankActivity : AppCompatActivity() {
         if (st != PaymentGate.State.NONE) {
             val tone = when (st) { PaymentGate.State.FROZEN -> Tone.DANGER; PaymentGate.State.RELEASED -> Tone.SUCCESS
                 PaymentGate.State.HELD, PaymentGate.State.NEEDS_CONFIRM -> Tone.WARNING; else -> Tone.NEUTRAL }
-            statusHost.addView(Ui.alert(this, tone, PaymentGate.headline, listOf(PaymentGate.detail)))
+            statusHost.addView(Ui.band(this, tone, PaymentGate.headline, listOf(PaymentGate.detail), 22))
             if (st == PaymentGate.State.NEEDS_CONFIRM) {
                 val wait = PaymentGate.confirmEnabledAt - System.currentTimeMillis()
-                statusHost.addView(Ui.button(this, if (wait > 0) "Release available in ${(wait + 999) / 1000}s" else "I started this myself. Release", Ui.Style.PRIMARY, 12) { PaymentGate.confirm() }
+                statusHost.addView(Ui.button(this, if (wait > 0) "You can release it in ${(wait + 999) / 1000} seconds" else "I started this myself. Release it", Ui.Style.PRIMARY, 12) { PaymentGate.confirm() }
                     .also { Ui.styleDisabled(it, wait <= 0) })
                 if (wait > 0) statusHost.postDelayed({ render() }, 1000)
             }
-            if (undecided) statusHost.addView(Ui.button(this, "Cancel payment", Ui.Style.SECONDARY) { PaymentGate.cancel() })
+            if (undecided) statusHost.addView(Ui.button(this, "Cancel the payment", Ui.Style.SECONDARY) { PaymentGate.cancel() })
             if (st == PaymentGate.State.FROZEN) statusHost.addView(Ui.button(this, "Report it and protect my money", Ui.Style.PRIMARY, 12) {
                 startActivity(Intent(this, WinchShieldActivity::class.java))
             })

@@ -41,5 +41,5 @@ object Notifier {
 
     fun frozen(ctx: Context, amount: Int) =
         nm(ctx).notify(14, builder(ctx, "Payment frozen",
-            "Your bank froze a payment of ₹$amount because of risk signs on your call. Hang up and do not share any codes.").build())
+            "Your bank froze a payment of ${Ui.inr(amount)} because of risk signs on your call. Hang up and do not share any codes.").build())
 }

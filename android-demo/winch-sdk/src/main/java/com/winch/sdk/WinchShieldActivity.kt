@@ -2,8 +2,11 @@ package com.winch.sdk
 
 import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -12,11 +15,12 @@ import com.example.calllang.Guidance
 import com.example.calllang.MainActivity
 import com.example.calllang.Ui
 import com.example.calllang.Ui.Tone
+import org.json.JSONObject
 import java.util.concurrent.Executors
 
 /**
- * WINCH Shield: what the WINCH SDK shows inside a bank app. The layers, live guidance, the caller verdict, the 13 signals
- * (Kekava call engine plus the bank's EWS), and what to do next: report, share with the risk team, recover.
+ * WINCH Shield: what the WINCH SDK shows inside a bank app. How the layers fit, live guidance, the caller verdict, the
+ * 13 signals (Kekava call engine plus the bank's EWS), and what to do next: report, share with the risk team, recover.
  * Every share or report asks for the customer's consent first.
  */
 class WinchShieldActivity : AppCompatActivity() {
@@ -34,121 +38,122 @@ class WinchShieldActivity : AppCompatActivity() {
     override fun onStart() { super.onStart(); CallRisk.addListener(live); PaymentGate.onChange = { render() }; render() }
     override fun onStop() { CallRisk.removeListener(live); PaymentGate.onChange = null; super.onStop() }
 
-    private fun tone(conf: Int) = when { conf >= 75 -> Tone.DANGER; conf >= 45 -> Tone.WARNING; else -> Tone.SUCCESS }
+    private fun dp(n: Int) = Ui.dp(this, n)
+    private fun toneFor(conf: Int) = when { conf >= 75 -> Tone.DANGER; conf >= 45 -> Tone.WARNING; else -> Tone.SUCCESS }
+    private fun friendly(label: String) = when (label) {
+        "LIKELY SCAMMER" -> "Likely scammer"; "SUSPICIOUS CALLER" -> "Suspicious caller"; "NO CALL" -> "No call"; else -> "No scam signs" }
 
     private fun render() {
         body.removeAllViews()
+        body.addView(layers())
 
-        // The layers: Kekava inside WINCH inside the bank app
-        val layers = Ui.card(this)
-        layers.addView(Ui.title(this, "How your protection fits together"))
-        fun layer(name: String, role: String, tone: Tone) {
-            val r = Ui.horizontal(this).apply { layoutParams = Ui.lp(this@WinchShieldActivity, 10) }
-            r.addView(Ui.chip(this, name, tone))
-            r.addView(Ui.caption(this, "  $role"), LinearLayout.LayoutParams(0, -2, 1f))
-            layers.addView(r)
-        }
-        layer("Demo Bank app", "your account, payments and consents", Tone.NEUTRAL)
-        layer("WINCH SDK", "13 signals, bank EWS, decisions", Tone.INFO)
-        layer("Kekava Call Engine", "listens for scam signs on the call", Tone.SUCCESS)
-        body.addView(layers)
-
-        // Live guidance
         Guidance.now()?.let { g ->
-            body.addView(Ui.alert(this, when (g.level) { Guidance.Level.DANGER -> Tone.DANGER; Guidance.Level.CAUTION -> Tone.WARNING; else -> Tone.INFO }, g.headline, g.steps))
+            body.addView(Ui.band(this, when (g.level) { Guidance.Level.DANGER -> Tone.DANGER; Guidance.Level.CAUTION -> Tone.WARNING; else -> Tone.INFO }, g.headline, g.steps, 18))
         }
 
-        // Caller verdict
+        // The verdict: call content and bank signals together
         val score = PaymentGate.lastScore
         val ca = score?.optJSONObject("caller_assessment")
-        body.addView(Ui.overline(this, "Is the caller a scammer?"))
+        body.addView(Ui.heading(this, "Is the caller a scammer?"))
         if (ca != null) {
-            val conf = ca.optInt("confidence"); val t = tone(conf)
-            val card = Ui.card(this, top = 0)
-            val h = Ui.horizontal(this)
-            h.addView(Ui.text(this, ca.optString("label"), 22f, Ui.fg(t), true), LinearLayout.LayoutParams(0, -2, 1f))
-            h.addView(Ui.chip(this, "$conf% confidence", t))
-            card.addView(h); card.addView(Ui.bar(this, conf, t))
+            val conf = ca.optInt("confidence"); val t = toneFor(conf)
+            body.addView(Ui.serif(this, friendly(ca.optString("label")), 32f, Ui.fg(t)))
+            body.addView(Ui.caption(this, "$conf% confidence").apply { setPadding(0, dp(2), 0, 0) })
+            body.addView(Ui.line(this, conf, t))
             val basis = ca.optJSONArray("basis")
-            if (basis != null) for (i in 0 until basis.length()) card.addView(Ui.body(this, "•  " + basis.optString(i)).apply { setPadding(0, Ui.dp(this@WinchShieldActivity, 6), 0, 0) })
-            card.addView(Ui.caption(this, "Call content from Kekava and the bank's own signals, together.").apply { setPadding(0, Ui.dp(this@WinchShieldActivity, 8), 0, 0) })
-            body.addView(card)
+            if (basis != null) for (i in 0 until basis.length()) body.addView(Ui.body(this, "•  " + basis.optString(i)).apply { setPadding(0, dp(10), 0, 0) })
+            body.addView(Ui.caption(this, "Call content from Kekava and the bank's own signals, taken together.").apply { setPadding(0, dp(12), 0, 0) })
         } else {
-            val card = Ui.card(this, top = 0)
-            card.addView(Ui.title(this, "Kekava says: " + CallRisk.verdict.label))
-            card.addView(Ui.caption(this, "The bank adds its own signals when a payment is made. Then both are combined here.").apply { setPadding(0, Ui.dp(this@WinchShieldActivity, 4), 0, 0) })
-            body.addView(card)
+            body.addView(Ui.serif(this, CallRisk.verdict.label, 26f, Ui.INK))
+            body.addView(Ui.caption(this, "That is Kekava's view so far. The bank adds its own signals when a payment is made, and the two are combined here.").apply { setPadding(0, dp(6), 0, 0) })
         }
 
-        // Money
         PaymentGate.payment?.let {
             val t = when (PaymentGate.state) {
                 PaymentGate.State.FROZEN -> Tone.DANGER; PaymentGate.State.RELEASED -> Tone.SUCCESS
                 PaymentGate.State.HELD, PaymentGate.State.NEEDS_CONFIRM -> Tone.WARNING; else -> Tone.NEUTRAL }
-            body.addView(Ui.overline(this, "Your money"))
-            body.addView(Ui.alert(this, t, PaymentGate.headline, listOf("INR ${"%,d".format(it.amount)} to ${it.payeeName}", PaymentGate.detail), top = 0))
+            body.addView(Ui.heading(this, "Your money"))
+            body.addView(Ui.band(this, t, PaymentGate.headline, listOf(Ui.inr(it.amount) + " to " + it.payeeName, PaymentGate.detail), 0))
         }
 
-        // 13 signals
+        signals(score)
+        actions()
+    }
+
+    /** Kekava inside WINCH inside the bank app, drawn as boxes inside boxes. */
+    private fun layers(): View {
+        val outer = Ui.sheet(this, 14, 14)
+        outer.addView(Ui.text(this, "Demo Bank app", 14f, Ui.INK, true))
+        outer.addView(Ui.caption(this, "Your account, payments and consents"))
+        val mid = Ui.vertical(this).apply { background = Ui.box(this@WinchShieldActivity, Ui.BRAND_SOFT, 4, Ui.BRAND); setPadding(dp(14), dp(12), dp(14), dp(14)); layoutParams = Ui.lp(this@WinchShieldActivity, 12) }
+        mid.addView(Ui.text(this, "WINCH SDK", 14f, Ui.BRAND, true))
+        mid.addView(Ui.caption(this, "The 13 signals, the bank's checks and the decision"))
+        val inner = Ui.vertical(this).apply { background = Ui.box(this@WinchShieldActivity, Ui.SURFACE, 4, Ui.GOLD); setPadding(dp(14), dp(12), dp(14), dp(12)); layoutParams = Ui.lp(this@WinchShieldActivity, 12) }
+        inner.addView(Ui.text(this, "Kekava Call Engine", 14f, Ui.INK, true))
+        inner.addView(Ui.caption(this, "Listens for scam signs on the call. Keeps no recording."))
+        mid.addView(inner); outer.addView(mid)
+        return outer
+    }
+
+    private fun signals(score: JSONObject?) {
         val board = score?.optJSONArray("signal_board")
         val hits = (0 until (board?.length() ?: 0)).count { board!!.getJSONObject(it).optString("status") == "TRIGGERED" }
-        body.addView(Ui.overline(this, "The 13 signals: Kekava call engine and bank EWS"))
-        val sig = Ui.card(this, top = 0)
+        body.addView(Ui.heading(this, "The 13 signals"))
         if (board == null || board.length() == 0) {
-            sig.addView(Ui.body(this, "Shown when the bank checks a payment. Start a payment to see all 13."))
-        } else {
-            val h = Ui.horizontal(this)
-            h.addView(Ui.title(this, "$hits of 13 triggered"), LinearLayout.LayoutParams(0, -2, 1f))
-            h.addView(Ui.chip(this, "bank decision: " + (score.optString("recommendation")), if (score.optString("recommendation") == "INTERVENE") Tone.DANGER else if (score.optString("recommendation") == "WARN") Tone.WARNING else Tone.SUCCESS))
-            sig.addView(h)
-            for (i in 0 until board.length()) {
-                val b = board.getJSONObject(i); val st = b.optString("status"); val sc = b.optInt("score")
-                val t = when (st) { "TRIGGERED" -> if (sc >= 70) Tone.DANGER else Tone.WARNING; "CLEAR" -> Tone.SUCCESS; else -> Tone.NEUTRAL }
-                sig.addView(Ui.divider(this))
-                val top = Ui.horizontal(this).apply { layoutParams = Ui.lp(this@WinchShieldActivity, 8) }
-                top.addView(Ui.text(this, b.optString("id"), 12f, Ui.FAINT, true).apply { setPadding(0, 0, Ui.dp(this@WinchShieldActivity, 8), 0) })
-                top.addView(Ui.text(this, b.optString("name"), 14f, Ui.INK, true), LinearLayout.LayoutParams(0, -2, 1f))
-                top.addView(Ui.chip(this, st.lowercase().replaceFirstChar { it.uppercase() }, t))
-                sig.addView(top)
-                sig.addView(Ui.caption(this, b.optString("evidence")).apply { setPadding(0, Ui.dp(this@WinchShieldActivity, 3), 0, 0) })
-                val src = Ui.horizontal(this)
-                src.addView(Ui.text(this, b.optString("source"), 11f, Ui.FAINT), LinearLayout.LayoutParams(0, -2, 1f))
-                src.addView(Ui.text(this, "score $sc", 11f, Ui.FAINT))
-                sig.addView(src); if (st == "TRIGGERED") sig.addView(Ui.bar(this, sc, t))
-            }
+            body.addView(Ui.body(this, "They appear when the bank checks a payment. Start a payment to see all 13, and where each one comes from."))
+            return
         }
-        body.addView(sig)
+        val dec = score.optString("recommendation")
+        val decWord = when (dec) { "INTERVENE" -> "frozen"; "WARN" -> "suspended"; else -> "allowed" }
+        body.addView(Ui.caption(this, "$hits triggered. The bank $decWord this payment."))
+        val sheet = Ui.sheet(this, 0, 10)
+        for (i in 0 until board.length()) {
+            val b = board.getJSONObject(i); val st = b.optString("status"); val sc = b.optInt("score")
+            val on = st == "TRIGGERED"; val tone = if (on && sc >= 70) Tone.DANGER else Tone.WARNING
+            if (i > 0) sheet.addView(Ui.rule(this))
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP; setPadding(dp(14), dp(12), dp(14), dp(12)) }
+            row.addView(Ui.text(this, b.optString("id"), 12.5f, Ui.FAINT, true).apply { minWidth = dp(34) })
+            val mid = Ui.vertical(this)
+            val nameRow = Ui.horizontal(this).apply { gravity = Gravity.TOP }
+            nameRow.addView(Ui.text(this, if (on) "●" else if (st == "CLEAR") "○" else "–", 11f, if (on) Ui.fg(tone) else Ui.FAINT, true).apply { setPadding(0, 0, dp(7), 0) })
+            nameRow.addView(Ui.text(this, b.optString("name"), 14.5f, if (on) Ui.INK else if (st == "CLEAR") Ui.MUTED else Ui.FAINT, on).apply { if (st == "UNAVAILABLE") setTypeface(typeface, Typeface.ITALIC) }, Ui.weight())
+            mid.addView(nameRow)
+            mid.addView(Ui.caption(this, b.optString("evidence")).apply { setPadding(0, dp(3), 0, 0) })
+            mid.addView(Ui.text(this, b.optString("source"), 11.5f, Ui.FAINT).apply { setPadding(0, dp(3), 0, 0) })
+            row.addView(mid, Ui.weight())
+            val right = Ui.vertical(this).apply { gravity = Gravity.END; setPadding(dp(10), 0, 0, 0) }
+            if (on) { right.addView(Ui.meter(this, sc, tone)); right.addView(Ui.text(this, "$sc", 14f, Ui.fg(tone), true).apply { gravity = Gravity.END; setPadding(0, dp(4), 0, 0) }) }
+            else right.addView(Ui.text(this, if (st == "CLEAR") "Clear" else "Not available", 12f, Ui.FAINT))
+            row.addView(right)
+            sheet.addView(row)
+        }
+        body.addView(sheet)
+    }
 
-        // Report
+    private fun actions() {
         val hasCase = PaymentGate.caseId != null
-        body.addView(Ui.overline(this, "Report"))
-        val rep = Ui.card(this, top = 0)
-        rep.addView(Ui.caption(this, if (hasCase) "Both ask for your consent first. Nothing is sent without it." else "These unlock when the bank opens a case for your payment."))
-        rep.addView(Ui.button(this, "Report to 1930 and cybercrime.gov.in", Ui.Style.PRIMARY, 12) { reportToAuthorities() }.also { Ui.styleDisabled(it, hasCase) })
-        rep.addView(Ui.button(this, "Share this report with my bank's risk team", Ui.Style.SECONDARY) { shareWithRiskTeam() }.also { Ui.styleDisabled(it, hasCase) })
-        body.addView(rep)
+        body.addView(Ui.heading(this, "Report it"))
+        body.addView(Ui.caption(this, if (hasCase) "Both ask for your consent first. Nothing is sent without it." else "These unlock when the bank opens a case for your payment."))
+        body.addView(Ui.button(this, "Report to 1930 and cybercrime.gov.in", Ui.Style.PRIMARY, 12) { reportToAuthorities() }.also { Ui.styleDisabled(it, hasCase) })
+        body.addView(Ui.button(this, "Share this report with my bank's risk team", Ui.Style.SECONDARY) { shareWithRiskTeam() }.also { Ui.styleDisabled(it, hasCase) })
 
-        // Recovery
-        body.addView(Ui.overline(this, "Recovery: protect my money"))
-        val rec = Ui.card(this, top = 0)
+        body.addView(Ui.heading(this, "Protect my money"))
         val cardBlocked = Recovery.cardBlocked(this); val upiBlocked = Recovery.upiBlocked(this)
         val st = Ui.horizontal(this)
-        st.addView(Ui.chip(this, if (cardBlocked) "Card blocked" else "Card active", if (cardBlocked) Tone.DANGER else Tone.SUCCESS))
-        st.addView(Ui.gap(this, 0).apply { layoutParams = LinearLayout.LayoutParams(Ui.dp(this@WinchShieldActivity, 8), 1) })
-        st.addView(Ui.chip(this, if (upiBlocked) "UPI blocked" else "UPI active", if (upiBlocked) Tone.DANGER else Tone.SUCCESS))
-        rec.addView(st)
-        rec.addView(Ui.button(this, if (cardBlocked) "Card is blocked" else "Block my card", Ui.Style.DANGER, 12) {
+        st.addView(Ui.word(this, if (cardBlocked) "Card blocked" else "Card active", if (cardBlocked) Tone.DANGER else Tone.SUCCESS))
+        st.addView(Ui.text(this, "      ", 12f))
+        st.addView(Ui.word(this, if (upiBlocked) "UPI blocked" else "UPI active", if (upiBlocked) Tone.DANGER else Tone.SUCCESS))
+        body.addView(st)
+        body.addView(Ui.button(this, if (cardBlocked) "Card is blocked" else "Block my card", Ui.Style.DANGER, 12) {
             protect("MOCK_BLOCK_CARD", "Block your card?", "Your card will stop working until your bank issues a new one.") { Recovery.setCard(this, true) }
         }.also { Ui.styleDisabled(it, !cardBlocked) })
-        rec.addView(Ui.button(this, if (upiBlocked) "Unblock UPI (after bank verification)" else "Block my UPI", if (upiBlocked) Ui.Style.SECONDARY else Ui.Style.DANGER) {
+        body.addView(Ui.button(this, if (upiBlocked) "Unblock UPI after bank verification" else "Block my UPI", if (upiBlocked) Ui.Style.SECONDARY else Ui.Style.DANGER) {
             if (upiBlocked) protect("MOCK_UNBLOCK_UPI", "Unblock UPI?", "In real life your bank verifies you first. Only unblock if the scam is over.") { Recovery.setUpi(this, false) }
             else protect("MOCK_BLOCK_UPI", "Block your UPI?", "No UPI payment will go out until you unblock it.") { Recovery.setUpi(this, true) }
         })
-        rec.addView(Ui.button(this, "Ask my bank for a verified callback", Ui.Style.SECONDARY) { protect("MOCK_VERIFIED_CALLBACK", "Request a callback?", "Your bank will call you back on your registered number.") {} })
-        rec.addView(Ui.button(this, "Alert my trusted contact", Ui.Style.SECONDARY) { protect("MOCK_TRUSTED_CONTACT_ALERT", "Alert your trusted contact?", "They will be told you may be targeted by a scam.") {} })
-        body.addView(rec)
-
-        body.addView(Ui.button(this, "Open Kekava Call Engine", Ui.Style.GHOST, 16) { startActivity(Intent(this, MainActivity::class.java)) })
+        body.addView(Ui.button(this, "Ask my bank for a verified callback", Ui.Style.SECONDARY) { protect("MOCK_VERIFIED_CALLBACK", "Request a callback?", "Your bank will call you back on your registered number.") {} })
+        body.addView(Ui.button(this, "Alert my trusted contact", Ui.Style.SECONDARY) { protect("MOCK_TRUSTED_CONTACT_ALERT", "Alert your trusted contact?", "They will be told you may be targeted by a scam.") {} })
+        body.addView(Ui.button(this, "Open Kekava Call Engine", Ui.Style.GHOST, 20) { startActivity(Intent(this, MainActivity::class.java)) })
     }
 
     // ---------------------------------------------------------------- actions (each one asks first)
@@ -188,7 +193,7 @@ class WinchShieldActivity : AppCompatActivity() {
             }.setNegativeButton("Not now", null).show()
     }
 
-    private fun showAuthorityPack(res: org.json.JSONObject) {
+    private fun showAuthorityPack(res: JSONObject) {
         val steps = res.optJSONObject("pack")?.optJSONArray("how_to_file")
         val sb = StringBuilder("Reference: ${res.optString("reference")}\n\n")
         if (steps != null) for (i in 0 until steps.length()) sb.append("${i + 1}. ${steps.optString(i)}\n\n")

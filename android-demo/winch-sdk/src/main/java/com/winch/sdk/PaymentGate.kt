@@ -6,6 +6,7 @@ import com.example.calllang.CallRisk
 import com.example.calllang.Notifier
 import com.example.calllang.ScamDetector
 import com.example.calllang.Settings
+import com.example.calllang.Ui
 import android.os.Handler
 import android.os.Looper
 import org.json.JSONObject
@@ -188,7 +189,7 @@ object PaymentGate {
 
     private fun freeze(ctx: Context, p: Payment, guidance: String) {
         WinchClient.freeze(ctx, p.id, caseId)
-        actionsTaken.add("Payment of INR ${"%,d".format(p.amount)} frozen by the bank")
+        actionsTaken.add("Payment of ${Ui.inr(p.amount)} frozen by the bank")
         val where = caseId?.let { " Case $it is with the bank's risk team." } ?: ""
         set(State.FROZEN, "Payment frozen by the bank",
             (if (guidance.isNotBlank()) guidance else "Hang up. Never share an OTP or PIN on a call.") + where)
@@ -197,7 +198,7 @@ object PaymentGate {
 
     private fun release(p: Payment) {
         balance -= p.amount
-        actionsTaken.add("Payment of INR ${"%,d".format(p.amount)} sent")
-        set(State.RELEASED, "Payment sent", "₹${"%,d".format(p.amount)} sent to ${p.payeeName}.")
+        actionsTaken.add("Payment of ${Ui.inr(p.amount)} sent")
+        set(State.RELEASED, "Payment sent", "${Ui.inr(p.amount)} sent to ${p.payeeName}.")
     }
 }
