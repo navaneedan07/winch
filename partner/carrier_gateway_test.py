@@ -5,11 +5,19 @@ import unittest
 from urllib.parse import urlsplit
 from aiohttp.test_utils import TestClient,TestServer
 try:
-    from carrier_gateway import app
+    from carrier_gateway import app,secret
 except ModuleNotFoundError:
-    from partner.carrier_gateway import app
+    from partner.carrier_gateway import app,secret
 
 class GatewayTest(unittest.IsolatedAsyncioTestCase):
+    def test_short_exotel_account_sid_is_valid_configuration(self):
+        previous=os.environ.get('WINCH_TEST_EXOTEL_SID')
+        os.environ['WINCH_TEST_EXOTEL_SID']='sid1'
+        try:self.assertEqual(secret('WINCH_TEST_EXOTEL_SID',1),'sid1')
+        finally:
+            if previous is None:os.environ.pop('WINCH_TEST_EXOTEL_SID',None)
+            else:os.environ['WINCH_TEST_EXOTEL_SID']=previous
+
     async def test_consent_resolver_pcm_and_stop(self):
         secret='demo-'+'x'*32
         previous=os.environ.get('WINCH_PUBLIC_BASE')
@@ -21,13 +29,19 @@ class GatewayTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((await client.post('/sessions',json=grant,headers=admin)).status,403)
                 grant['caller_consented']=True
                 response=await client.post('/sessions',json=grant,headers=admin)
+                self.assertEqual(response.status,400)
+                grant['expected_from']='+919999999999'
+                response=await client.post('/sessions',json=grant,headers=admin)
                 self.assertEqual(response.status,200)
                 invitation=await response.json()
                 phone={'Authorization':'Bearer '+invitation['token']}
                 self.assertEqual((await client.get(invitation['path'])).status,401)
-                resolved=await client.get('/resolve?CallSid=call-123&CallFrom=%2B919999999999')
+                unmatched=await client.get('/resolve?CallSid=other-123&CallFrom=%2B918888888888')
+                self.assertEqual(unmatched.status,403)
+                resolved=await client.get('/resolve?CallSid=call-123&CallFrom=09999999999')
                 self.assertEqual(resolved.status,200)
                 media=urlsplit((await resolved.json())['url'])
+                self.assertEqual(media.scheme, "wss")
                 async with client.ws_connect(media.path+'?'+media.query) as ws:
                     await ws.send_json({'event':'start','stream_sid':'s1','start':{'stream_sid':'s1','call_sid':'call-123','account_sid':'account',
                         'media_format':{'encoding':'raw/slin','sample_rate':8000}}})

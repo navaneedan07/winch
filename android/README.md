@@ -30,3 +30,13 @@ The JavaScript bridge is attached only to the app's bundled WebView. The WebView
 ## Build
 
 From the repository root in PowerShell, run `android/build.ps1` with the local Android SDK/JDK paths. The script compiles the SDK and host, bundles the local multilingual speech prototype, creates `android/build/winch-sdk-1.0.aar`, and signs the test APK. The AAR contains `AndroidManifest.xml`, `classes.jar`, `assets/winch.js` and `proguard.txt`. The included demo key is for local testing only. The current build was signature-verified, and the AAR contents were inspected on 20 November 2026; the newer call-transition path still needs a physical handset regression.
+# One-tap SIM conference prototype
+
+On Android 10 or later, open **Call speech protection**, paste a fresh private test invitation and tap **Set up one-tap conference test**. Choose Aster Bank Demo in the system default phone app picker and allow phone calls. The dialer is packaged with the demo host. Keep the app process alive between setup and testing. To restore the original phone app, use Android Settings → Apps → Default apps → Phone app.
+
+Provision the existing gateway session for the customer's outgoing SIM number and the configured Exophone (08047291454). Use a pre-agreed test and the existing two-participant consent workflow. The Exotel flow must answer and keep the monitoring leg connected with streaming active. A flow that calls the customer's SIM back can create another incoming call. Verify the provider flow before spending trial credits.
+
+Answer the incoming SIM call, then tap **Protect this call** once. The dialer places the monitoring leg using the original SIM account. It requests a merge only when Android marks those specific legs conferenceable. Both calls must acquire the same conference parent before the speech monitor starts. The device can require additional system confirmation. The grant is single-use after merge and must be renewed per test. Setup or carrier failures can preclude monitoring.
+
+For acceptance, have the remote tester speak a unique Tamil or Tanglish phrase after merge and check the recognized words in Call speech protection. A connected call or a conference icon alone does not verify audio delivery. The prototype uses the existing on-device Whisper and rules pipeline. It has no automatic bank-side invitation broker.
+

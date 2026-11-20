@@ -30,7 +30,8 @@ Java_in_winch_asterdemo_MobileSpeech_decode(JNIEnv *env,jclass,jlong handle,jsho
     if(energy/n<0.000009f)return env->NewStringUTF("unknown\x1f\x1f");
     auto params=whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     params.language="auto";
-    params.detect_language=true;
+    // "auto" selects the language; detect_language alone exits before decoding words.
+    params.detect_language=false;
     params.translate=false;
     params.n_threads=4;
     params.no_context=true;

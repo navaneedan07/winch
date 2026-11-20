@@ -39,6 +39,16 @@ public final class CallVoiceActivity extends Activity {
         text(box,"Private conference invitation",16);
         EditText invite=new EditText(this);invite.setHint("https://…/listen/…#…");invite.setSingleLine();invite.setSaveEnabled(false);
         invite.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);box.addView(invite);
+        button(box,"Set up one-tap conference test",v->{
+            try {
+                URI u=new URI(invite.getText().toString().trim());
+                if(!"https".equals(u.getScheme()) || u.getHost()==null || u.getUserInfo()!=null || u.getQuery()!=null ||
+                    !u.getPath().matches("/listen/[A-Za-z0-9_-]{20,80}") || u.getFragment()==null ||
+                    !u.getFragment().matches("[A-Za-z0-9_-]{32,80}"))throw new IllegalArgumentException();
+                ConferenceCalls.arm(u,new String[]{"en","ta","hi"}[language.getSelectedItemPosition()]);
+                invite.setText("");startActivity(new Intent(this,WinchDialer.class));
+            } catch(Exception e){invite.setError("Enter a fresh conference test invitation.");}
+        });
         button(box,"Start on-device analysis",v->{
             try{
                 URI u=new URI(invite.getText().toString().trim());

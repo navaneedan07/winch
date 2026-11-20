@@ -1,6 +1,6 @@
 # Carrier audio and speech protection
 
-Updated 20 November 2026. This file separates the working Android speech component from the provider-dependent path needed to feed it a real call.
+Updated 20 November 2026. This file separates the working Android speech component from the provider-dependent path needed to feed it a real call. The user reports that Exotel has enabled the Stream Applet. The Account SID was read from API Settings and saved only in the ignored local `partner/gateway.env`; no API key or token was read or copied. The public gateway URL and a live stream session are still missing.
 
 ## The boundary
 
@@ -12,7 +12,7 @@ The intended flow is: both participants consent → provider routes the call and
 
 - Android includes Whisper Tiny and `arm64-v8a` JNI code. It auto-detects each window's language, renders source-language transcript, and translates non-English speech to English for high-signal content rules. Tamil/Hindi native-script and Tanglish romanized rules supplement the English rendering. Warnings can display in English, Tamil or Hindi.
 - Aster has an explicit **Call speech protection** screen that accepts a private HTTPS listener invitation. It shows the latest recognized words and language. The app uses no `RECORD_AUDIO` permission for this feature and does not capture a direct cellular call.
-- `partner/carrier_gateway.py` and `partner/DEPLOYMENT.md` describe the consented, in-memory stream relay. There is no deployed public host, no bank/admin session broker, no verified Exotel account integration and no end-to-end cellular stream test. The public `/resolve` URL is therefore not yet available to paste into Exotel.
+- `partner/carrier_gateway.py` and `partner/DEPLOYMENT.md` implement the consented, in-memory stream relay. The local synthetic gateway contract test passes for consent gating, resolver binding, 8 kHz PCM forwarding and cleanup. There is no deployed public host, no bank/admin session broker, no verified Exotel account integration and no end-to-end cellular stream test. The public `/resolve` URL is therefore not yet available to paste into Exotel.
 - The separate `partner/voice-lab.html` is a localhost WebRTC/browser-microphone lab for consenting participants. It uses local faster-whisper and displays transcript plus English analysis rendering. It is not a simulated substitute for a real SIM test, and it does not connect to Exotel.
 
 ## Exotel setup when access is approved

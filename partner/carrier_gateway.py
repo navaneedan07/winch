@@ -1,5 +1,6 @@
 ﻿"""Production-oriented Exotel stream gateway and customer session resolver."""
 import asyncio
+import base64
 import binascii
 import hmac
 import json
@@ -8,9 +9,16 @@ import os
 import re
 import secrets
 import time
-from aiohttp import web
+from aiohttp import WSMessageTypeError, web
 
 log=logging.getLogger("winch.gateway")
+def routing_number(value):
+    # Exotel may present the same Indian number with a domestic trunk prefix.
+    digits = value.replace(" ", "").replace("-", "")
+    if re.fullmatch(r"0[1-9][0-9]{9}", digits):
+        return "+91" + digits[1:]
+    return digits
+
 def secret(name,minimum=32):
     value=os.environ.get(name,"")
     if len(value)<minimum or len(value)>256:raise RuntimeError("Invalid deployment secret: "+name)
@@ -65,6 +73,7 @@ def app(admin,provider_user,provider_password,account):
         if call and not re.fullmatch(r"[A-Za-z0-9_-]{6,128}",call):raise web.HTTPBadRequest()
         for number in (expected_from,expected_to):
             if number and not re.fullmatch(r"\+?[0-9*# -]{5,24}",number):raise web.HTTPBadRequest()
+        if not call and not (expected_from or expected_to):raise web.HTTPBadRequest(text="An armed session must be bound to an expected caller or destination")
         async with sessions_lock:
             if len(sessions)>=16 or any(not s.call and not s.ended for s in sessions.values()):raise web.HTTPConflict(text="A call is already armed")
             if call and any(s.call==call for s in sessions.values()):raise web.HTTPConflict()
@@ -82,13 +91,15 @@ def app(admin,provider_user,provider_password,account):
         async with sessions_lock:
             s=next((x for x in sessions.values() if x.call==call and not x.ended and x.expires>time.monotonic()),None)
             if s is None:
-                armed=[x for x in sessions.values() if x.call is None and not x.ended and x.expires>time.monotonic() and
-                    (not x.expected_from or x.expected_from==call_from) and (not x.expected_to or x.expected_to==call_to)]
+                armed=[x for x in sessions.values() if not x.call and not x.ended and x.expires>time.monotonic() and
+                    (not x.expected_from or routing_number(x.expected_from)==routing_number(call_from)) and
+                    (not x.expected_to or routing_number(x.expected_to)==routing_number(call_to))]
                 if len(armed)==1:
                     s=armed[0];s.call=call
                 elif len(armed)>1:raise web.HTTPConflict(text="Ambiguous consent grants")
             if not s or s.socket is not None:raise web.HTTPForbidden(text="No active consent grant for this call")
-        ws_url=f"{base}/media?sid={s.id}&grant={s.key}"
+        ws_base = "wss://" + base.removeprefix("https://")
+        ws_url=f"{ws_base}/media?sid={s.id}&grant={s.key}"
         return web.json_response({"url":ws_url},headers={"Cache-Control":"no-store","Referrer-Policy":"no-referrer"})
     async def health(req):return web.json_response({"status":"ok" if base else "awaiting_public_host"},headers={"Cache-Control":"no-store"})
     async def listen(req):
@@ -145,7 +156,7 @@ def app(admin,provider_user,provider_password,account):
                     pending.extend(raw)
                     while len(pending)>=192000:
                         s.window=bytes(pending[:192000]);s.version+=1;del pending[:160000]
-        except (ValueError,TypeError,KeyError,TimeoutError,binascii.Error,web.WSMessageTypeError):pass
+        except (ValueError,TypeError,KeyError,TimeoutError,binascii.Error,WSMessageTypeError):pass
         except Exception:
             log.exception("Unexpected stream error")
         finally:
@@ -158,7 +169,10 @@ def app(admin,provider_user,provider_password,account):
     async def error_middleware(app,handler):
         async def wrapped(req):
             try:return await handler(req)
-            except web.HTTPException as e:return web.json_response({"error":e.reason},status=e.status,headers=e.headers)
+            except web.HTTPException as e:
+                headers=dict(e.headers)
+                headers.pop("Content-Type",None)
+                return web.json_response({"error":e.reason},status=e.status,headers=headers)
             except Exception:
                 log.exception("Gateway request failed")
                 return web.json_response({"error":"Gateway unavailable"},status=500)
@@ -175,4 +189,4 @@ def app(admin,provider_user,provider_password,account):
 
 if __name__=="__main__":
     logging.basicConfig(level=os.getenv("LOG_LEVEL","WARNING"),format="%(levelname)s %(message)s")
-    web.run_app(app(secret("WINCH_GATEWAY_ADMIN"),"","",secret("WINCH_EXOTEL_ACCOUNT")),host="0.0.0.0",port=int(os.getenv("PORT","8080")),access_log=None)
+    web.run_app(app(secret("WINCH_GATEWAY_ADMIN"),"","",secret("WINCH_EXOTEL_ACCOUNT",1)),host=os.getenv("WINCH_BIND_HOST","0.0.0.0"),port=int(os.getenv("PORT","8080")),access_log=None)

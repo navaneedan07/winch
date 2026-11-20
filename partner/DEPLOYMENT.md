@@ -11,6 +11,14 @@ This service is the public HTTPS/WSS bridge between an Exotel **unidirectional S
 
 ## Run locally or in a container
 
+Run the synthetic local contract check before deployment:
+
+```powershell
+python -m unittest partner.carrier_gateway_test -v
+```
+
+This verifies the consent gate, one-call resolver binding, Exotel 8 kHz PCM windowing, and session cleanup. It does not verify Exotel account access, public TLS/WSS reachability, or a cellular call.
+
 Copy `gateway.env.example` to a private env file, replace every placeholder, then run:
 
 ```powershell
@@ -30,7 +38,7 @@ For a local-only smoke check, `http://127.0.0.1:8080/health` should return `awai
 
 ## Important integration gap
 
-`POST /sessions` creates the private customer invitation after explicit consent booleans. It can be armed before a call (optionally with expected caller/destination numbers), then the Exotel resolver binds the single armed session to the next matching call and its `CallSid`. A trusted bank/admin backend must call it and deliver the returned private `url` to the customer's authenticated app. Do not expose the admin bearer secret in the mobile app. Multiple simultaneous armed calls are deliberately rejected. Implement and security-review the bank-side consent/session broker before production; the demo gateway alone is not a complete bank integration.
+`POST /sessions` creates the private customer invitation after explicit consent booleans. If armed before a call, it requires at least an expected caller or destination number; the Exotel resolver only binds a session when those values match the call metadata and then binds it to that `CallSid`. A trusted bank/admin backend must call it and deliver the returned private `url` to the customer's authenticated app. Do not expose the admin bearer secret in the mobile app. Multiple simultaneous armed calls are deliberately rejected. Implement and security-review the bank-side consent/session broker before production; the demo gateway alone is not a complete bank integration.
 
 ## Privacy and operational limits
 

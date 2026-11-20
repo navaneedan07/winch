@@ -48,3 +48,4 @@ local.properties
 *.zip
 .DS_Store
 Thumbs.db
+/partner/gateway.env
