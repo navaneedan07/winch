@@ -71,6 +71,21 @@ export default function App() {
   const [surface, setSurface] = useState<"landing" | "console">("landing");
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [showGuidedBar, setShowGuidedBar] = useState<boolean>(true);
+  const [pendingDeepLinkConsole, setPendingDeepLinkConsole] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("app") === "console";
+  });
+
+  useEffect(() => {
+    if (!pendingDeepLinkConsole || auth.authLoading) return;
+    if (auth.user) {
+      setSurface("console");
+      setAuthModalOpen(false);
+    } else {
+      setAuthModalOpen(true);
+    }
+    setPendingDeepLinkConsole(false);
+  }, [auth.authLoading, auth.user, pendingDeepLinkConsole]);
 
   const consoleActive = Boolean(auth.user) && surface === "console";
   const wb = useWinchWorkbench({

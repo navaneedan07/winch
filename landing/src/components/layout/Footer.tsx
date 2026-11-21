@@ -1,10 +1,11 @@
 import { Mail } from 'lucide-react';
-import { contact } from '../../config/site';
+import { contact, platform } from '../../config/site';
 import { Logo } from '../ui/Logo';
 
 const LINKS = [
   { href: '#platform', label: 'Platform' },
   { href: '#technology', label: 'Technology' },
+  { href: '#live-platform', label: 'Live Demo & APK' },
   { href: '#about', label: 'About' },
   { href: '#contact', label: 'Contact' },
 ];
@@ -26,6 +27,21 @@ export function Footer() {
               {l.label}
             </a>
           ))}
+          <a
+            href={platform.consoleUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-lavender transition hover:text-white font-medium"
+          >
+            Live Console
+          </a>
+          <a
+            href={platform.apkDownloadUrl}
+            download="winch-companion-poc.apk"
+            className="text-white/80 transition hover:text-white"
+          >
+            Download APK
+          </a>
           <a
             href={`mailto:${contact.email}`}
             className="inline-flex items-center gap-2 font-mono text-[13px] text-lavender transition hover:text-white"

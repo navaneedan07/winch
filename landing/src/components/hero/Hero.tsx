@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDownRight, Play } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Download, Play } from 'lucide-react';
+import { platform } from '../../config/site';
 import { use3DSupport } from '../../lib/use3DSupport';
 import { useVideo } from '../video/VideoProvider';
 
@@ -95,7 +96,24 @@ export function Hero() {
               </button>
             </motion.div>
 
-            <motion.div {...fade(0.32)} className="mt-8 flex flex-wrap items-center gap-6 text-[13px] text-white/60">
+            <motion.div {...fade(0.32)} className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-[13px] text-white/60">
+              <a
+                href={platform.consoleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-lavender/35 bg-purple/25 px-3 py-1.5 font-semibold text-white transition hover:bg-purple/45"
+              >
+                Launch Live Console
+                <ArrowUpRight className="h-3.5 w-3.5 text-lavender" aria-hidden="true" />
+              </a>
+              <a
+                href={platform.apkDownloadUrl}
+                download="winch-companion-poc.apk"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 font-medium text-white/90 transition hover:border-lavender/50 hover:text-white"
+              >
+                <Download className="h-3.5 w-3.5 text-lavender" aria-hidden="true" />
+                Download Android APK
+              </a>
               <a
                 href="#engine"
                 className="inline-flex items-center gap-1.5 font-medium text-lavender transition hover:text-white"
@@ -103,8 +121,6 @@ export function Hero() {
                 Explore the 3D intelligence engine
                 <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
               </a>
-              <span className="hidden h-3.5 w-px bg-white/15 sm:block" aria-hidden="true" />
-              <span>Built for digital banking &amp; payment rails</span>
             </motion.div>
           </div>
 

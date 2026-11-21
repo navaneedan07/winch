@@ -6,10 +6,10 @@
 const RAW_EXPLAINER_URL = (import.meta.env.VITE_EXPLAINER_YOUTUBE_URL as string | undefined)?.trim() || "";
 
 export const SITE_CONFIG = {
-  liveDemoVideoId: "QqWM54JwqWI",
+  liveDemoVideoId: "Ap7Ifdl1SdY",
   liveDemoEmbedUrl:
-    "https://www.youtube-nocookie.com/embed/QqWM54JwqWI?rel=0&modestbranding=1&playsinline=1",
-  liveDemoWatchUrl: "https://www.youtube.com/watch?v=QqWM54JwqWI",
+    "https://www.youtube-nocookie.com/embed/Ap7Ifdl1SdY?rel=0&modestbranding=1&playsinline=1",
+  liveDemoWatchUrl: "https://www.youtube.com/watch?v=Ap7Ifdl1SdY",
   explainerEmbedUrl: RAW_EXPLAINER_URL,
   contactEmail: "winch.startup@gmail.com",
   githubUrl: "https://github.com/navaneedan07/winch",

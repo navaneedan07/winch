@@ -125,12 +125,12 @@ git push origin Updated
 | `frontend/src/utils/heroSceneBuilders.ts` | Original Three.js builders for landing hero: `buildFoldedWShieldPrism`, `buildNeonGuardianMascot` ("Winchy"), `buildAntigravityNeonParticles` |
 | `frontend/src/utils/threeBuilders.ts` | Interactive War Room 3D PBR builders: phone OLED canvas renderer, shield gyroscope rings, bank vault, AI cluster, animated particle conduits |
 | `frontend/src/utils/formatters.ts` | `formatInr`, theme-adaptive risk tier classes, risk colors, transaction/idempotency ID generators, JSON artifact download helper |
-| `frontend/src/config/site.ts` | Centralized links, `winch.startup@gmail.com` team contact, and `QqWM54JwqWI` live phone demo YouTube embed config |
+| `frontend/src/config/site.ts` | Centralized links, `winch.startup@gmail.com` team contact, and `Ap7Ifdl1SdY` live phone demo YouTube embed config |
 | `frontend/src/data/presets.ts` | 7 demo presets: `A` (Digital Arrest ₹45k HIGH), `B` (Screen-Share KYC HIGH), `KEKAVA_SCAM` (Kekava ₹48k Coached HIGH), `D_CALL` (Same-Call ₹500 LOW), `C` (High Velocity MEDIUM), `D` (Normal Payee LOW), `EDGE_UNKNOWN` (Unknown Phone Signals EDGE) |
 | `frontend/src/data/landingContent.ts` | Official dark-violet company portal narrative (`SIGNAL_STREAMS`, `PROBLEM_CARDS`, `PLATFORM_PILLARS`, `HOW_IT_WORKS_STEPS`, `TECHNOLOGY_CARDS`, `LANDING_LANGUAGE_SAMPLES`) |
 | `frontend/src/components/LandingPage.tsx` | Unified dark-indigo & violet company showcase uniting all 9 portal sections, `HeroEmblem3D`, `SIGNAL_STREAMS` + Same-Call toggle, 8-language Voice preview, Sovereign GCP + APK QR, and 1-click Sakura Console entry |
 | `frontend/src/components/HeroEmblem3D.tsx` | Interactive 3D beveled WINCH W Folded-W emblem inside luminous halo ring (`MOVE CURSOR TO INSPECT`) with cursor tilt & WebGL fallback |
-| `frontend/src/components/DemoVideoModal.tsx` | Accessible dark-violet modal supporting both WINCH overview & live real-handset ₹48,000 prototype YouTube embed (`QqWM54JwqWI`) |
+| `frontend/src/components/DemoVideoModal.tsx` | Accessible dark-violet modal supporting both WINCH overview & live real-handset ₹48,000 prototype YouTube embed (`Ap7Ifdl1SdY`) |
 | `frontend/src/components/SignalBoard13.tsx` | Interactive 13-Signal Provenance Board (`S01`–`S13`) + Combined Caller Assessment banner with 1-click Gemma 4 inspection |
 | `frontend/src/components/BankEwsControlCard.tsx` | Server-side Bank EWS quick toggle card demonstrating anti-forgery (`S08` new device, `S13` SIM swap, `S09` limit reset) |
 | `frontend/src/components/ScrollHero3D.tsx` | Full-viewport transparent Three.js WebGL stage driven smoothly by scroll depth, chapter mood, cursor parallax, and drag orbit |
@@ -154,7 +154,7 @@ git push origin Updated
 - `android-companion/app/src/main/java/com/winch/companion/WinchApiClient.kt` — Sync risk scoring client (`/api/v1/risk/score`) + Guardian chat client (`/api/v1/assistant/chat`) with offline fallback.
 - `android-companion/app/src/main/java/com/winch/companion/ProtectionAlertHelper.kt` — High-importance notification channel, pause dialog, permission-free `tel:1930` dialer intent, and `cybercrime.gov.in` intent.
 - `android-companion/app/src/main/res/drawable/ic_winch_logo.xml` — Original Folded-W vector launcher icon.
-- `deploy/gcp_deploy.ps1`, `deploy/GCP_MIGRATION_GUIDE.md`, `deploy/vercel-proxy/vercel.json`, `cloudbuild.yaml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf` — Production Google Cloud Run (`asia-south1`) deployment kit & Vercel zero-URL-change proxy.
+- `deploy/gcp_deploy.ps1`, `deploy/GCP_MIGRATION_GUIDE.md`, `cloudbuild.yaml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `landing/` — Production Google Cloud Run (`asia-south1`) deployment kit + Vercel company landing (`https://winch-landing-khaki.vercel.app/`) wired to Cloud Run & APK.
 
 ---
 

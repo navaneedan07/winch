@@ -89,7 +89,7 @@ flowchart LR
 
 ### 1. Interactive 3D Scroll Showcase (`/`)
 - **Three.js Centerpiece (`ScrollHero3D.tsx` + `heroSceneBuilders.ts`):** Sculpted **Folded-W Shield Prism**, cursor-tracking **Neon Guardian Mascot (`"Winchy"`)**, and Antigravity-style interactive neon particle physics layered in front of giant chapter display typography (`WINCH`, `COERCION`, `PRECISION`, `CONTRAST`, `GUARDIAN`, `SOVEREIGN`).
-- **Interactive Pitch Tools:** Live **Real-Handset ₹48,000 Demo Video modal** (`QqWM54JwqWI`), **Same-Call Contrast** toggle (`₹48k` vs `₹500`), **8-language Voice Preview** (`SpeechSynthesis`), Google Cloud `asia-south1` topology, live **Android APK QR code**, team contact (`winch.startup@gmail.com`), and a floating chapter scrubber dock with smooth Auto-Tour mode.
+- **Interactive Pitch Tools:** Live **Real-Handset ₹48,000 Demo Video modal** (`Ap7Ifdl1SdY`), **Same-Call Contrast** toggle (`₹48k` vs `₹500`), **8-language Voice Preview** (`SpeechSynthesis`), Google Cloud `asia-south1` topology, live **Android APK QR code**, team contact (`winch.startup@gmail.com`), and direct links matching the official Vercel landing (`landing/`).
 
 ### 2. 13-Signal Provenance Board, Kekava Call Engine & Server-Side Bank EWS
 - **13-Signal Matrix (`S01`–`S13`, `SignalBoard13.tsx` + `backend/app/signal_board.py`):** Every transaction assessment renders all 13 signals across `Device (WINCH SDK)`, `Kekava engine` (optional on-device flags only — zero audio/text), `Bank EWS`, and `Derived` convergence (`S12`), plus the combined **Caller Verdict** (`NO CALL`, `NO SCAM SIGNS`, `SUSPICIOUS CALLER`, `LIKELY SCAMMER`).

@@ -30,6 +30,22 @@ export const contact = {
   email: 'winch.startup@gmail.com',
 };
 
+/** Live GCP Cloud Run platform, APK distribution, and Risk Console endpoints. */
+export const platform = {
+  consoleUrl:
+    (import.meta.env.VITE_CONSOLE_URL as string | undefined)?.trim() ||
+    'https://winch-web-ptpw3k6b6a-el.a.run.app/?app=console',
+  legacyConsoleUrl:
+    (import.meta.env.VITE_LEGACY_CONSOLE_URL as string | undefined)?.trim() ||
+    'https://winch-api-ptpw3k6b6a-el.a.run.app/console',
+  apiBaseUrl:
+    (import.meta.env.VITE_API_URL as string | undefined)?.trim() ||
+    'https://winch-api-ptpw3k6b6a-el.a.run.app',
+  apkDownloadUrl:
+    (import.meta.env.VITE_APK_URL as string | undefined)?.trim() ||
+    'https://winch-api-ptpw3k6b6a-el.a.run.app/api/v1/downloads/winch-companion.apk',
+} as const;
+
 /** True when a config value has been filled in (not empty and not a [PLACEHOLDER]). */
 export function isConfigured(value?: string): boolean {
   const v = (value ?? '').trim();

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
-import { Menu, X } from 'lucide-react';
+import { ArrowUpRight, Download, Menu, X } from 'lucide-react';
+import { platform } from '../../config/site';
 import { Logo } from '../ui/Logo';
 
 export const NAV_LINKS = [
   { href: '#platform', label: 'Platform' },
   { href: '#technology', label: 'Technology' },
   { href: '#how-it-works', label: 'How It Works' },
+  { href: '#live-platform', label: 'Live Demo & APK' },
   { href: '#about', label: 'About' },
   { href: '#contact', label: 'Contact' },
 ];
@@ -77,10 +79,27 @@ export function Navbar() {
           ))}
         </ul>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          <a
+            href={platform.apkDownloadUrl}
+            download="winch-companion-poc.apk"
+            className="hidden h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3 text-[12.5px] font-medium text-white/90 transition hover:border-lavender/50 hover:text-white md:inline-flex whitespace-nowrap"
+          >
+            <Download className="h-3.5 w-3.5 text-lavender" aria-hidden="true" />
+            APK
+          </a>
+          <a
+            href={platform.consoleUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden h-9 items-center gap-1 rounded-lg bg-purple px-3.5 text-[12.5px] font-medium text-white shadow-[0_8px_24px_-6px_rgba(100,45,230,0.65)] transition hover:bg-violet md:inline-flex whitespace-nowrap"
+          >
+            Launch Console
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
           <a
             href="#contact"
-            className="hidden h-9 items-center rounded-lg bg-purple px-4 text-[13px] font-medium text-white shadow-[0_8px_24px_-6px_rgba(100,45,230,0.65)] transition hover:bg-violet md:inline-flex"
+            className="hidden h-9 items-center rounded-lg border border-lavender/30 bg-white/[0.05] px-3.5 text-[12.5px] font-medium text-white/90 transition hover:border-lavender/60 hover:text-white lg:inline-flex whitespace-nowrap"
           >
             Get in Touch
           </a>
@@ -125,6 +144,27 @@ export function Navbar() {
                 </motion.li>
               ))}
             </ul>
+            <div className="container-x flex flex-col gap-3 pt-2">
+              <a
+                href={platform.consoleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpen(false)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-purple text-sm font-semibold text-white"
+              >
+                Launch Live Console
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <a
+                href={platform.apkDownloadUrl}
+                download="winch-companion-poc.apk"
+                onClick={() => setOpen(false)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] text-sm font-medium text-white"
+              >
+                <Download className="h-4 w-4 text-lavender" aria-hidden="true" />
+                Download Android APK
+              </a>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

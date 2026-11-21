@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ArrowUpRight, Check, Copy, Mail } from 'lucide-react';
-import { contact } from '../../config/site';
+import { ArrowUpRight, Check, Copy, Download, Mail } from 'lucide-react';
+import { contact, platform } from '../../config/site';
 import { Reveal } from '../ui/Reveal';
 
 export function FinalCTA() {
@@ -54,23 +54,42 @@ export function FinalCTA() {
             scams at the payment moment.
           </p>
 
-          <div className="mt-10 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
+          <div className="mt-10 flex flex-col items-center justify-center gap-3.5 sm:flex-row sm:flex-wrap">
             <a
               href={`mailto:${contact.email}?subject=${encodeURIComponent('WINCH — Partnership & Demo Inquiry')}`}
-              className="group inline-flex h-12 items-center gap-2.5 rounded-xl bg-purple px-7 text-[15px] font-semibold text-white shadow-[0_14px_38px_-10px_rgba(100,45,230,0.85),inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:bg-violet active:translate-y-px"
+              className="group inline-flex h-12 items-center gap-2.5 whitespace-nowrap rounded-xl bg-purple px-7 text-[15px] font-semibold text-white shadow-[0_14px_38px_-10px_rgba(100,45,230,0.85),inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:bg-violet active:translate-y-px"
             >
-              <Mail className="h-4 w-4" aria-hidden="true" />
+              <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
               Get in Touch
               <ArrowUpRight
-                className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                 aria-hidden="true"
               />
+            </a>
+
+            <a
+              href={platform.consoleUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-xl border border-lavender/35 bg-white/[0.06] px-6 text-[14px] font-semibold text-white transition hover:border-lavender/70 hover:bg-white/[0.12] active:translate-y-px"
+            >
+              Launch Live Console
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-lavender" aria-hidden="true" />
+            </a>
+
+            <a
+              href={platform.apkDownloadUrl}
+              download="winch-companion-poc.apk"
+              className="inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-xl border border-white/15 bg-white/[0.03] px-5 text-[13.5px] font-medium text-white/90 transition hover:border-lavender/50 hover:text-white active:translate-y-px"
+            >
+              <Download className="h-4 w-4 shrink-0 text-lavender" aria-hidden="true" />
+              Download APK
             </a>
 
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex h-12 items-center gap-2.5 rounded-xl border border-lavender/30 bg-white/[0.04] px-5 font-mono text-[13px] text-white/90 backdrop-blur-md transition hover:border-lavender/60 hover:bg-white/[0.08] active:translate-y-px"
+              className="inline-flex h-12 items-center gap-2.5 whitespace-nowrap rounded-xl border border-lavender/30 bg-white/[0.04] px-5 font-mono text-[13px] text-white/90 backdrop-blur-md transition hover:border-lavender/60 hover:bg-white/[0.08] active:translate-y-px"
               aria-label={`Copy ${contact.email}`}
             >
               <span>{contact.email}</span>

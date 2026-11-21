@@ -7,6 +7,7 @@ import { Problem } from './components/sections/Problem';
 import { Solution } from './components/sections/Solution';
 import { HowItWorks } from './components/sections/HowItWorks';
 import { Technology } from './components/sections/Technology';
+import { LivePlatformApk } from './components/sections/LivePlatformApk';
 import { ProductVideos } from './components/sections/ProductVideos';
 import { AboutWinch } from './components/sections/AboutWinch';
 import { FinalCTA } from './components/sections/FinalCTA';
@@ -30,6 +31,7 @@ export default function App() {
           <Solution />
           <HowItWorks />
           <Technology />
+          <LivePlatformApk />
           <ProductVideos />
           <AboutWinch />
           <FinalCTA />
