@@ -13,9 +13,12 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import `in`.winch.sdk.WinchSignals
 import com.example.calllang.CallRisk
+import com.example.calllang.CaptureService
 import com.example.calllang.Guidance
 import com.example.calllang.MainActivity
+import com.example.calllang.Notifier
 import com.example.calllang.Settings
+import com.example.calllang.Transcript
 import com.example.calllang.Ui
 import com.example.calllang.Ui.Tone
 import com.winch.sdk.PaymentGate
@@ -43,6 +46,7 @@ class BankActivity : AppCompatActivity() {
     private lateinit var statusHost: LinearLayout
     private lateinit var amount: EditText
     private lateinit var payBtn: android.widget.Button
+    private lateinit var stopListenBtn: android.widget.Button
     private val payeeRows = mutableListOf<LinearLayout>()
     private val liveRender: () -> Unit = { render() }
 
@@ -76,6 +80,14 @@ class BankActivity : AppCompatActivity() {
         row.addView(protectChip)
         strip.addView(row)
         strip.addView(Ui.button(this, "Open WINCH Shield", Ui.Style.SECONDARY, 12) { startActivity(Intent(this, WinchShieldActivity::class.java)) })
+        stopListenBtn = Ui.button(this, "Stop Kekava listening", Ui.Style.DANGER, 8) {
+            stopService(Intent(this, CaptureService::class.java))
+            CallRisk.noteStopped("Stopped by user")
+            Transcript.clear()
+            Notifier.cancel(this, 1)
+            Notifier.cancel(this, 12)
+        }
+        strip.addView(stopListenBtn)
         c.addView(strip)
 
         guidanceHost = Ui.vertical(this); c.addView(guidanceHost)
@@ -172,13 +184,24 @@ class BankActivity : AppCompatActivity() {
 
         // protection strip
         val onCall = PaymentGate.callNow()
+        val listening = CallRisk.listening
         protectCaption.text = when {
-            onCall -> "You are on a call. Kekava is checking it for scam signs."
+            onCall && listening -> "You are on a call. Kekava is transcribing and checking for scam signs."
+            !onCall && listening -> "Kekava live transcription is active on this phone."
+            onCall -> "You are on a call. Kekava listening is stopped."
             CallRisk.inWindow() && CallRisk.verdict != com.example.calllang.ScamDetector.Verdict.CLEAR -> "Recent call looked risky. Extra checks are on."
             else -> "No active call. Your payments are checked by the bank."
         }
         protectChip.removeAllViews()
-        protectChip.addView(Ui.chip(this, if (onCall) "On a call" else "No call", if (onCall) Tone.WARNING else Tone.SUCCESS))
+        val (chipLabel, chipTone) = when {
+            onCall && listening -> "On call · Listening" to Tone.WARNING
+            listening -> "Listening" to Tone.SUCCESS
+            onCall -> "On call · Stopped" to Tone.WARNING
+            CallRisk.inWindow() && CallRisk.verdict != com.example.calllang.ScamDetector.Verdict.CLEAR -> "No call" to Tone.WARNING
+            else -> "No call" to Tone.SUCCESS
+        }
+        protectChip.addView(Ui.chip(this, chipLabel, chipTone))
+        stopListenBtn.visibility = if (listening) android.view.View.VISIBLE else android.view.View.GONE
 
         guidanceHost.removeAllViews()
         Guidance.now()?.let { g ->
@@ -211,7 +234,7 @@ class BankActivity : AppCompatActivity() {
     private fun askServer() {
         val box = EditText(this).apply { setText(Settings.backend(this@BankActivity)) }
         AlertDialog.Builder(this).setTitle("Bank risk server")
-            .setMessage("Test default is http://127.0.0.1:8080 (USB). A real bank would use its https:// address.")
+            .setMessage("Default is https://winch-api-ptpw3k6b6a-el.a.run.app (Cloud Run). Editable for local or custom testing.")
             .setView(box)
             .setPositiveButton("Save") { _, _ -> Settings.setBackend(this, box.text.toString()) }
             .setNegativeButton("Cancel", null).show()

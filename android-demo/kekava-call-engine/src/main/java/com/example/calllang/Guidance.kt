@@ -39,10 +39,12 @@ object Guidance {
                         "Any payment you start now will be suspended or frozen by your bank.", false)
                 v == ScamDetector.Verdict.SUSPICIOUS -> Card(Level.CAUTION, "Be careful. This call has scam signs.",
                     newestFirst.take(3) + BASELINE + "If you feel pressured, hang up.", false)
-                !CallRisk.everRan -> Card(Level.CALM, "Kekava is not checking this call.",
+                !CallRisk.listening && !CallRisk.everRan -> Card(Level.CALM, "Kekava is not checking this call.",
                     listOf(BASELINE, "Turn on speaker and start the check if you want Kekava to listen."), false)
-                !CallRisk.heard -> Card(Level.CALM, "Kekava cannot hear the caller yet.",
-                    listOf("Put the call on speaker so it can check.", BASELINE), false)
+                !CallRisk.listening -> Card(Level.CALM, "Kekava listening is stopped.",
+                    listOf(BASELINE, "Open Kekava Call Engine and tap Start if you want to resume."), false)
+                !CallRisk.heard -> Card(Level.CALM, "Kekava is listening — waiting for speech.",
+                    listOf("Put the call on speaker so Kekava can hear clearly.", BASELINE), false)
                 else -> Card(Level.CALM, "Kekava is watching this call. No scam signs so far.",
                     listOf(BASELINE, "If anything feels wrong, hang up and call back on an official number."), false)
             }

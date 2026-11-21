@@ -540,7 +540,7 @@ def compute_apk_metadata() -> Dict[str, Any]:
     return {
         "available": available,
         "filename": "winch-companion-poc.apk",
-        "version": "0.2-demobank",
+        "version": "0.3-demobank",
         "package_id": "com.winch.demobank",
         "size_bytes": size_bytes,
         "size_mb": round(size_bytes / (1024 * 1024), 2) if size_bytes else 0.0,

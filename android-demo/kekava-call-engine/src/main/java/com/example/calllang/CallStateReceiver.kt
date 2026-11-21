@@ -21,6 +21,9 @@ class CallStateReceiver : BroadcastReceiver() {
             TelephonyManager.EXTRA_STATE_IDLE -> {
                 CallRisk.setCall(false)
                 ctx.stopService(Intent(ctx, CaptureService::class.java))
+                CallRisk.noteStopped("Call ended")
+                Transcript.clear()
+                Notifier.cancel(ctx, 11)
             }
         }
     }

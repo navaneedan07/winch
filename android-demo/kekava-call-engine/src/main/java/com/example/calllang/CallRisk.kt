@@ -22,6 +22,9 @@ object CallRisk {
     @Volatile var lastScamSignAt = 0L
     @Volatile var everRan = false      // the call checker started during this call
     @Volatile var heard = false        // the call checker actually heard speech
+    @Volatile var listening = false    // active microphone/speech capture state (not persisted)
+    @Volatile var engineStatus = "Idle"
+        private set
     private val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
     fun addListener(l: () -> Unit) { if (!listeners.contains(l)) listeners.add(l) }
     fun removeListener(l: () -> Unit) { listeners.remove(l) }
@@ -90,7 +93,46 @@ object CallRisk {
         fire()
     }
 
-    fun noteRan() { if (!everRan) { everRan = true; trail("KEKAVA listening started"); fire() } }
+    fun noteStarted() {
+        val firstRun = !everRan
+        listening = true
+        everRan = true
+        engineStatus = "Starting microphone..."
+        if (firstRun) trail("KEKAVA listening started")
+        fire()
+    }
+
+    fun noteRan() = noteStarted()
+
+    fun noteStopped(reason: String = "Stopped") {
+        val wasListening = listening
+        listening = false
+        engineStatus = reason
+        if (wasListening || reason != "Idle") trail("KEKAVA listening stopped ($reason)")
+        fire()
+    }
+
+    fun setEngineStatus(status: String) {
+        if (engineStatus == status) return
+        engineStatus = status
+        main.post { listeners.forEach { it() } }
+    }
+
+    fun clearFindings() {
+        listening = false
+        verdict = ScamDetector.Verdict.CLEAR
+        reasons = emptyList()
+        gemmaNote = ""
+        everRan = false
+        heard = false
+        lastScamSignAt = 0L
+        callEndedAt = 0L
+        engineStatus = "Idle"
+        Transcript.clear()
+        trail("KEKAVA findings cleared by user")
+        fire()
+    }
+
     fun noteHeard() { if (!heard) { heard = true; trail("KEKAVA first speech heard (call content status HEARD)"); fire() } }
 
     /** A new call clears the previous call's findings. */
