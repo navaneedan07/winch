@@ -3,8 +3,24 @@
 @theme {
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-display: "Space Grotesk", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Official WINCH brand palette (used by landing portal) */
+  --color-purple: #642de6;
+  --color-violet: #4920b8;
+  --color-lavender: #b58af5;
+  --color-navy: #160d32;
+  --color-navy-deep: #0e0722;
+  --color-navy-surface: #1e1342;
+  --color-surface: #f7f5ff;
+  --color-grey: #777483;
+  --color-white: #ffffff;
+
+  --color-line-dark: rgb(255 255 255 / 0.1);
+  --color-line-dark-strong: rgb(255 255 255 / 0.18);
+  --color-line-light: rgb(22 13 50 / 0.09);
+  --color-line-light-strong: rgb(22 13 50 / 0.16);
 }
 
 :root,
@@ -66,6 +82,54 @@
   pre,
   .font-mono {
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  section[id] {
+    scroll-margin-top: 5rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-lavender);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-[1220px] px-5 sm:px-8;
+  }
+  .eyebrow-dark {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-lavender;
+  }
+  .eyebrow-light {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-purple;
+  }
+  .glass-dark {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.02));
+    border: 1px solid rgb(255 255 255 / 0.11);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .glass-light {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.72));
+    border: 1px solid rgb(100 45 230 / 0.12);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .grid-dark {
+    background-image:
+      linear-gradient(to right, rgb(181 138 245 / 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(181 138 245 / 0.055) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 75% 65% at 50% 35%, #000 25%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 35%, #000 25%, transparent 78%);
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+  .tabular {
     font-variant-numeric: tabular-nums;
   }
 }

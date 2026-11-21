@@ -10,7 +10,6 @@ param(
     [string]$Region = "asia-south1",
     [string]$ApiService = "winch-api",
     [string]$WebService = "winch-web",
-    [string]$LandingService = "winch-landing",
     [string]$DatabaseUrl = "sqlite:///./winch_poc.db",
     [string]$JwtSecret = "",
     [switch]$EnablePubSub
@@ -45,7 +44,6 @@ if ($EnablePubSub) {
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $backendDir = Join-Path $repoRoot "backend"
 $frontendDir = Join-Path $repoRoot "frontend"
-$landingDir = Join-Path $repoRoot "landing"
 
 Write-Host "4. Deploying Backend ($ApiService) to Cloud Run ($Region)..." -ForegroundColor Cyan
 Push-Location $backendDir
@@ -108,29 +106,12 @@ images: ['$imageUri']
 
 $webUrl = (gcloud run services describe $WebService --region $Region --format "value(status.url)").Trim()
 
-Write-Host "5b. Building & deploying Landing ($LandingService) via Cloud Build -> Cloud Run..." -ForegroundColor Cyan
-Push-Location $landingDir
-try {
-    $landingImageUri = "$Region-docker.pkg.dev/$ProjectId/$repoName/${LandingService}:latest"
-    gcloud builds submit --tag $landingImageUri .
-    gcloud run deploy $LandingService `
-        --image $landingImageUri `
-        --region $Region `
-        --allow-unauthenticated `
-        --port 8080
-} finally {
-    Pop-Location
-}
-
-$landingUrl = (gcloud run services describe $LandingService --region $Region --format "value(status.url)").Trim()
-
 Write-Host "6. Verifying live /health endpoint..." -ForegroundColor Cyan
 $health = Invoke-RestMethod -Uri "$apiUrl/health" -Method GET -TimeoutSec 15
 Write-Host ($health | ConvertTo-Json -Depth 4)
 
 Write-Host ""
 Write-Host "=== WINCH GCP DEPLOYMENT COMPLETE ===" -ForegroundColor Green
-Write-Host "Landing URL  : $landingUrl"
 Write-Host "Frontend URL : $webUrl"
 Write-Host "Backend URL  : $apiUrl"
 Write-Host "Direct APK   : $apiUrl/api/v1/downloads/winch-companion.apk"

@@ -1,0 +1,37 @@
+/**
+ * Central site configuration.
+ *
+ * Replace the bracketed video placeholders with the real YouTube, Vimeo, or MP4 URLs.
+ * Anything left as a placeholder shows an honest "Video link not added yet" state.
+ */
+
+export const videos = {
+  explainer: {
+    // What WINCH is, the problem and our solution.
+    url: 'https://youtu.be/FTkxphCE-Qc',
+    label: 'Explainer',
+    title: 'What is WINCH?',
+    description:
+      'The problem of social-engineering fraud, and how a safety layer at the payment moment changes the outcome.',
+  },
+  demo: {
+    // How WINCH actually works: risk detection and payment intervention.
+    url: 'https://youtu.be/Ap7Ifdl1SdY',
+    label: 'Product Demo',
+    title: 'WINCH working prototype',
+    description:
+      'A real handset, a live call and a ₹48,000 transfer: watch risk detection and the bank hold happen end to end.',
+  },
+} as const;
+
+export type VideoKey = keyof typeof videos;
+
+export const contact = {
+  email: 'winch.startup@gmail.com',
+};
+
+/** True when a config value has been filled in (not empty and not a [PLACEHOLDER]). */
+export function isConfigured(value?: string): boolean {
+  const v = (value ?? '').trim();
+  return v.length > 0 && !/^\[.*\]$/.test(v);
+}

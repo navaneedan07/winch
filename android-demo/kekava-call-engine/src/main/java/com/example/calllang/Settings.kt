@@ -25,7 +25,7 @@ object Settings {
 
     fun lang(ctx: Context) = p(ctx).getString("lang", "en-IN") ?: "en-IN"
     fun setLang(ctx: Context, v: String) = p(ctx).edit().putString("lang", v).apply()
-    /** Bank risk backend address. Test default is localhost via adb reverse; a real build points at the bank's HTTPS endpoint. */
-    fun backend(ctx: Context) = p(ctx).getString("backend", "http://127.0.0.1:8080") ?: "http://127.0.0.1:8080"
+    /** Bank risk backend address. Defaults to live GCP Cloud Run API; editable in Demo Bank Settings. */
+    fun backend(ctx: Context) = p(ctx).getString("backend", "https://winch-api-ptpw3k6b6a-el.a.run.app") ?: "https://winch-api-ptpw3k6b6a-el.a.run.app"
     fun setBackend(ctx: Context, v: String) = p(ctx).edit().putString("backend", v.trim().trimEnd('/')).apply()
 }

@@ -4,7 +4,7 @@ plugins {
 }
 android {
     namespace = "com.winch.demobank"
-    compileSdk = 34
+    compileSdk = 35
     defaultConfig {
         applicationId = "com.winch.demobank"
         minSdk = 29

@@ -301,9 +301,9 @@ export default function App() {
 
             <a
               href={apkDownloadHref}
-              download="winch-companion-poc.apk"
+              download="winch-demobank-poc.apk"
               className="px-2.5 py-1 rounded-xl sakura-pill text-[11px] font-semibold sakura-ink flex items-center gap-1"
-              title="Download Android Companion PoC APK"
+              title="Download Updated Demo Bank Android APK"
             >
               <Download className="w-3.5 h-3.5 text-[#5B28EE]" />
               APK

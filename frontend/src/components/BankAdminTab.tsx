@@ -253,11 +253,11 @@ export default function BankAdminTab({
             <div className="flex flex-wrap items-center gap-2">
               <a
                 href={apkMeta?.available ? getApkDownloadUrl() : "/downloads/winch-companion-poc.apk"}
-                download="winch-companion-poc.apk"
+                download="winch-demobank-poc.apk"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#5B28EE] text-white text-[11px] font-semibold"
               >
                 <Download className="w-3.5 h-3.5" />
-                Download Signed PoC APK
+                Download Updated Android APK
               </a>
               <a
                 href={getLegacyConsoleUrl()}
