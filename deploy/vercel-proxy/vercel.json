@@ -1,8 +1,0 @@
-{
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "https://winch-web-ptpw3k6b6a-el.a.run.app/$1"
-    }
-  ]
-}
