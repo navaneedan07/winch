@@ -3,9 +3,10 @@
  * interactive Click-to-Ask Gemma shortcut, outcome feedback controls, and 1930 Evidence Packs.
  */
 
-import { Download, Info, RefreshCw, Sparkles } from "lucide-react";
+import { Download, FileCheck2, Info, PhoneCall, RefreshCw, Sparkles } from "lucide-react";
 import {
   AlertItem,
+  AuthorityReportResponse,
   EvidencePack,
   InspectedContextItem,
   RiskAssessmentResponse,
@@ -24,6 +25,8 @@ export interface AnalystCopilotProps {
   readonly onRefresh: () => void;
   readonly onSubmitFeedback: (caseId: string, label: string) => void;
   readonly evidencePack: EvidencePack | null;
+  /** Optional prepared 1930 / cybercrime.gov.in customer report pack. */
+  readonly authorityReportResult?: AuthorityReportResponse | null;
   /** Optional callback to open Click-to-Ask Voice Gemma 4 directly on an alert or brief. */
   readonly onInspectItem?: (item: InspectedContextItem) => void;
 }
@@ -38,6 +41,7 @@ export default function AnalystCopilot({
   onRefresh,
   onSubmitFeedback,
   evidencePack,
+  authorityReportResult,
   onInspectItem,
 }: AnalystCopilotProps) {
   return (
@@ -90,6 +94,17 @@ export default function AnalystCopilot({
                 {displayedAlert.risk_level} ({displayedAlert.risk_index})
               </span>
             </div>
+            {assessment?.caller_assessment && (
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--sakura-border)] text-[11px]">
+                <span className="font-semibold sakura-ink flex items-center gap-1">
+                  <PhoneCall className="w-3 h-3 text-[#5B28EE]" />
+                  {assessment.caller_assessment.label}
+                </span>
+                <span className="font-mono text-[10px] text-[#E04F7B] font-semibold">
+                  {assessment.caller_assessment.confidence}% • {assessment.caller_assessment.call_content}
+                </span>
+              </div>
+            )}
             <div className="text-[11px] sakura-muted flex items-center justify-between gap-2 flex-wrap">
               <span>
                 Source: <strong className="text-[#5B28EE]">{displayedAlert.signal_source}</strong> •{" "}
@@ -219,6 +234,38 @@ export default function AnalystCopilot({
               <pre className="text-[10px] sakura-ink overflow-x-auto max-h-40 font-mono">
                 {JSON.stringify(evidencePack, null, 2)}
               </pre>
+            </div>
+          )}
+
+          {authorityReportResult && (
+            <div className="sakura-card border-[#5B28EE]/35 rounded-2xl p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-[#5B28EE] text-[11px] flex items-center gap-1.5">
+                  <FileCheck2 className="w-3.5 h-3.5" />
+                  1930 Authority Pack ({authorityReportResult.reference})
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadJsonArtifact(
+                      `${authorityReportResult.reference}_1930_authority_pack.json`,
+                      authorityReportResult
+                    )
+                  }
+                  className="px-2 py-1 rounded-lg bg-[#5B28EE]/12 border border-[#5B28EE]/30 text-[#5B28EE] text-[10px] font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  Download 1930 Pack JSON
+                </button>
+              </div>
+              <p className="text-[10px] sakura-muted">{authorityReportResult.disclaimer}</p>
+              {authorityReportResult.pack?.how_to_file && (
+                <ol className="list-decimal pl-4 space-y-0.5 text-[11px] sakura-ink">
+                  {authorityReportResult.pack.how_to_file.map((step, idx) => (
+                    <li key={idx}>{step}</li>
+                  ))}
+                </ol>
+              )}
             </div>
           )}
         </div>

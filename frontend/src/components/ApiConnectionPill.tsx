@@ -16,7 +16,7 @@ export interface ApiConnectionPillProps {
   /** Callback invoked when the operator updates the backend base URL. */
   readonly onChangeApiUrl: (nextUrl: string) => void;
   /** Surface styling preset matching header background contrast. */
-  readonly surfaceTone?: "light" | "sakura";
+  readonly surfaceTone?: "light" | "sakura" | "dark";
 }
 
 const QUICK_ENDPOINT_PRESETS = [
@@ -58,7 +58,14 @@ export default function ApiConnectionPill({
   const pillClasses =
     surfaceTone === "light"
       ? "bg-white/90 hover:bg-white border border-black/12 text-[#191124]"
+      : surfaceTone === "dark"
+      ? "bg-white/10 hover:bg-white/16 border border-white/18 text-[#E9E3FA]"
       : "sakura-pill hover:border-[#5B28EE]/45 sakura-ink";
+
+  const popoverClasses =
+    surfaceTone === "dark"
+      ? "bg-[#160F30] border border-[#8B5CF6]/35 text-white"
+      : "sakura-card-elevated";
 
   return (
     <div ref={containerRef} className="relative shrink-0">
@@ -73,24 +80,30 @@ export default function ApiConnectionPill({
           className={`h-2 w-2 rounded-full ${backendOnline ? "bg-[#059669]" : "bg-[#E11D48]"}`}
         />
         <span>{backendOnline ? "API ONLINE" : offlineLabel}</span>
-        <Settings2 className="w-3 h-3 text-[#5B28EE]" />
+        <Settings2 className={`w-3 h-3 ${surfaceTone === "dark" ? "text-[#C4B5FD]" : "text-[#5B28EE]"}`} />
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-label="Backend endpoint settings"
-          className="absolute right-0 mt-2 w-80 rounded-2xl sakura-card-elevated p-3.5 z-[60] space-y-2.5 shadow-2xl"
+          className={`absolute right-0 mt-2 w-80 rounded-2xl p-3.5 z-[60] space-y-2.5 shadow-2xl ${popoverClasses}`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-[#5B28EE] font-semibold">
+            <span
+              className={`text-[11px] font-mono uppercase tracking-wider font-semibold ${
+                surfaceTone === "dark" ? "text-[#C4B5FD]" : "text-[#5B28EE]"
+              }`}
+            >
               Backend Endpoint Target
             </span>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close endpoint configuration"
-              className="p-1 rounded-md sakura-muted hover:opacity-80 cursor-pointer"
+              className={`p-1 rounded-md hover:opacity-80 cursor-pointer ${
+                surfaceTone === "dark" ? "text-[#C4B5FD]" : "sakura-muted"
+              }`}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -101,7 +114,11 @@ export default function ApiConnectionPill({
             value={apiUrl}
             onChange={(e) => onChangeApiUrl(e.target.value)}
             placeholder="https://winch-api-xxxx.a.run.app"
-            className="w-full sakura-input rounded-lg px-2.5 py-1.5 text-[11px] font-mono"
+            className={`w-full rounded-lg px-2.5 py-1.5 text-[11px] font-mono ${
+              surfaceTone === "dark"
+                ? "bg-[#0D081D] text-white border border-white/18 outline-none focus:border-[#A78BFA]"
+                : "sakura-input"
+            }`}
           />
 
           <div className="flex flex-wrap gap-1.5">
@@ -112,7 +129,9 @@ export default function ApiConnectionPill({
                 onClick={() => onChangeApiUrl(preset.url)}
                 className={`px-2 py-1 rounded-md text-[10px] font-mono border cursor-pointer transition ${
                   apiUrl.trim() === preset.url
-                    ? "bg-[#5B28EE]/15 border-[#5B28EE]/45 text-[#5B28EE] font-semibold"
+                    ? "bg-[#5B28EE]/25 border-[#A78BFA]/55 text-[#A78BFA] font-semibold"
+                    : surfaceTone === "dark"
+                    ? "bg-[#0D081D] text-[#D6CEEA] border-white/15 hover:text-white"
                     : "sakura-input opacity-80 hover:opacity-100"
                 }`}
               >

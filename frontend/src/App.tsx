@@ -25,12 +25,14 @@ import AnalystQueueTab from "./components/AnalystQueueTab";
 import ApiConnectionPill from "./components/ApiConnectionPill";
 import AuthModal from "./components/AuthModal";
 import BankAdminTab from "./components/BankAdminTab";
+import BankEwsControlCard from "./components/BankEwsControlCard";
 import EvaluationTab from "./components/EvaluationTab";
 import GemmaGuardianDrawer from "./components/GemmaGuardianDrawer";
 import GuidedDemoBar from "./components/GuidedDemoBar";
 import LandingPage from "./components/LandingPage";
 import PhoneSimulator from "./components/PhoneSimulator";
 import SakuraPetals from "./components/SakuraPetals";
+import SignalBoard13 from "./components/SignalBoard13";
 import SyncTelemetry from "./components/SyncTelemetry";
 import VisualContextBoard from "./components/VisualContextBoard";
 import VisualInspectorModal from "./components/VisualInspectorModal";
@@ -457,6 +459,12 @@ export default function App() {
                   triageResult={wb.triageResult}
                   onTriggerMockAction={(act) => void wb.triggerMockAction(act)}
                   onFetchEvidencePack={(caseId) => void wb.fetchEvidencePack(caseId)}
+                  customerReportReceipt={wb.customerReportReceipt}
+                  authorityReportResult={wb.authorityReportResult}
+                  onShareConsentedReport={(caseId) => void wb.shareConsentedCustomerReport(caseId)}
+                  onPrepareAuthorityReport={(caseId, note) =>
+                    void wb.prepareAuthorityReportPack(caseId, note)
+                  }
                   onOpenVoiceGuardian={() => wb.openGuardianGeneral()}
                 />
               </div>
@@ -473,10 +481,27 @@ export default function App() {
                   onRefresh={() => void wb.refreshLiveFeeds()}
                   onSubmitFeedback={(caseId, label) => void wb.submitFeedback(caseId, label)}
                   evidencePack={wb.evidencePack}
+                  authorityReportResult={wb.authorityReportResult}
                   onInspectItem={wb.setInspectedItem}
                 />
               </div>
             </div>
+
+            <BankEwsControlCard
+              customerId={wb.form.customer_id}
+              facts={wb.ewsFacts}
+              loading={wb.ewsLoading}
+              scoring={wb.scoring}
+              onUpdateFacts={(patch) => void wb.updateEwsFacts(patch)}
+              onResetFacts={() => void wb.resetEwsFacts()}
+              onRescoreNow={() => void wb.scorePayload(wb.form, false)}
+            />
+
+            <SignalBoard13
+              signalBoard={wb.assessment?.signal_board}
+              callerAssessment={wb.assessment?.caller_assessment}
+              onInspectItem={wb.setInspectedItem}
+            />
           </main>
         )}
 
@@ -485,6 +510,7 @@ export default function App() {
           <AnalystQueueTab
             overview={wb.overview}
             alerts={wb.alerts}
+            consoleCases={wb.consoleCases}
             onSubmitFeedback={(caseId, label) => void wb.submitFeedback(caseId, label)}
             onInspectItem={wb.setInspectedItem}
           />

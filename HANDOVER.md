@@ -95,6 +95,9 @@ git push origin Updated
 | `backend/app/rag_kb.py` | `PLAYBOOKS` (11 India scam/recovery SOPs) + `PlaybookRAG` (`gemini-embedding-001` 768-dim cosine search + `retrieve_playbooks_lexical` offline fallback) |
 | `backend/app/gemma_guardian.py` | `SUPPORTED_INDIAN_LANGUAGES` (8 languages), `detect_indian_language`, `classify_situation_stage`, `extract_known_answers`, `summarize_item_context`, `build_guardian_system_prompt`, `build_offline_guardian_response` |
 | `backend/app/ai_copilot.py` | `WinchAICopilot`, prompt-injection & PII sanitizer, TF-IDF coercion scoring, analyst brief, 8-language triage, `chat_with_guardian`, `explain_visual_item` |
+| `backend/app/ews.py` | Simulated server-side Bank Early Warning System store (`apply_ews`, `get_ews`, `set_ews`, `reset_ews`) preventing mobile spoofing of `S08`/`S09`/`S13` |
+| `backend/app/signal_board.py` | Builds the 13-signal provenance board (`S01`–`S13`) and combined Kekava + Bank `caller_assessment` (`NO CALL`, `NO SCAM SIGNS`, `SUSPICIOUS CALLER`, `LIKELY SCAMMER`) |
+| `backend/app/extras.py` | Bank EWS API (`/api/v1/ews/{customer_id}`), consented customer report (`/customer-report`), 1930 authority pack (`/report-authorities`), `/api/v1/console/cases`, `/console` |
 | `backend/app/pubsub_service.py` | Optional async Google Cloud Pub/Sub event publisher (no-op locally when `PUBSUB_ENABLED=false`) |
 | `backend/app/utils.py` | Shared ID generator (`generate_prefixed_id`), UTF-8 JSON helpers, append-only `write_audit_log` |
 | `backend/ml/download_datasets.py` | Downloads open empirical priors (`PaySim` 1,200 rows + HuggingFace `scam-ham-india` 500 rows) |
@@ -102,6 +105,8 @@ git push origin Updated
 | `backend/ml/seed_demo_ledger.py` | Populates realistic demo alerts/transactions/cases/feedback into SQLite (`winch_poc.db`) |
 | `backend/assets/winch-companion-poc.apk` | Compiled Sakura Android Companion debug APK (`6.57 MB`, SHA-256 `B7D78C64132ED1D6E35CFF30A747B17AF4B9C8449CB7857F2CB4DC4A6314E4D5`) |
 | `backend/tests/test_core_functions.py` | Pure-function unit tests (utils, `UNKNOWN` coverage, policy thresholds, same-call ₹500, Shadow Mode, JWT, Tamil triage, APK meta, 8-lang Guardian) |
+| `backend/tests/test_call_content_rules.py` | Scenario tests for Kekava on-device call-content rules (strict & suspended modes) |
+| `backend/tests/test_signal_board.py` | Tests for 13-signal board `S01`–`S13`, caller verdict, coached transfer detection, Bank EWS anti-forgery, and multi-signal convergence `S12` |
 | `backend/verify_poc.py` | 15-point live HTTP PoC acceptance test suite |
 | `backend/tests/verify_upgrade_features.py` | 6-point E2E upgrade test suite (401/403 RBAC, registration, Shadow Mode toggle, Same-Call ₹500 `ALLOW`, Tamil triage, APK metadata & binary stream) |
 | `backend/tests/verify_guardian_and_redesign.py` | 6-point E2E test for `/assistant/languages`, post-loss 1930 EN recovery, TA auto-detect, HI AnyDesk, TE QR trap, and `/assistant/explain-item` |
@@ -120,8 +125,14 @@ git push origin Updated
 | `frontend/src/utils/heroSceneBuilders.ts` | Original Three.js builders for landing hero: `buildFoldedWShieldPrism`, `buildNeonGuardianMascot` ("Winchy"), `buildAntigravityNeonParticles` |
 | `frontend/src/utils/threeBuilders.ts` | Interactive War Room 3D PBR builders: phone OLED canvas renderer, shield gyroscope rings, bank vault, AI cluster, animated particle conduits |
 | `frontend/src/utils/formatters.ts` | `formatInr`, theme-adaptive risk tier classes, risk colors, transaction/idempotency ID generators, JSON artifact download helper |
-| `frontend/src/data/presets.ts` | 6 demo presets: `A` (Digital Arrest ₹45k HIGH), `B` (Screen-Share KYC HIGH), `D_CALL` (Same-Call ₹500 LOW), `C` (High Velocity MEDIUM), `D` (Normal Payee LOW), `EDGE_UNKNOWN` (Unknown Phone Signals EDGE) |
-| `frontend/src/components/LandingPage.tsx` | 6-chapter interactive 3D scroll showcase + depth-layered display typography + morphing blobs + Same-Call toggle + 8-language Voice preview + APK QR + bottom scrubber dock |
+| `frontend/src/config/site.ts` | Centralized links, `winch.startup@gmail.com` team contact, and `QqWM54JwqWI` live phone demo YouTube embed config |
+| `frontend/src/data/presets.ts` | 7 demo presets: `A` (Digital Arrest ₹45k HIGH), `B` (Screen-Share KYC HIGH), `KEKAVA_SCAM` (Kekava ₹48k Coached HIGH), `D_CALL` (Same-Call ₹500 LOW), `C` (High Velocity MEDIUM), `D` (Normal Payee LOW), `EDGE_UNKNOWN` (Unknown Phone Signals EDGE) |
+| `frontend/src/data/landingContent.ts` | Official dark-violet company portal narrative (`SIGNAL_STREAMS`, `PROBLEM_CARDS`, `PLATFORM_PILLARS`, `HOW_IT_WORKS_STEPS`, `TECHNOLOGY_CARDS`, `LANDING_LANGUAGE_SAMPLES`) |
+| `frontend/src/components/LandingPage.tsx` | Unified dark-indigo & violet company showcase uniting all 9 portal sections, `HeroEmblem3D`, `SIGNAL_STREAMS` + Same-Call toggle, 8-language Voice preview, Sovereign GCP + APK QR, and 1-click Sakura Console entry |
+| `frontend/src/components/HeroEmblem3D.tsx` | Interactive 3D beveled WINCH W Folded-W emblem inside luminous halo ring (`MOVE CURSOR TO INSPECT`) with cursor tilt & WebGL fallback |
+| `frontend/src/components/DemoVideoModal.tsx` | Accessible dark-violet modal supporting both WINCH overview & live real-handset ₹48,000 prototype YouTube embed (`QqWM54JwqWI`) |
+| `frontend/src/components/SignalBoard13.tsx` | Interactive 13-Signal Provenance Board (`S01`–`S13`) + Combined Caller Assessment banner with 1-click Gemma 4 inspection |
+| `frontend/src/components/BankEwsControlCard.tsx` | Server-side Bank EWS quick toggle card demonstrating anti-forgery (`S08` new device, `S13` SIM swap, `S09` limit reset) |
 | `frontend/src/components/ScrollHero3D.tsx` | Full-viewport transparent Three.js WebGL stage driven smoothly by scroll depth, chapter mood, cursor parallax, and drag orbit |
 | `frontend/src/components/AuthModal.tsx` | Sakura frosted-glass sign-in/signup modal with `sakura-blossom-header.jpg`, drifting petals, theme switch, and 1-click persona cards |
 | `frontend/src/components/VisualContextBoard.tsx` | 5 clickable visual shield tiles (`Transaction`, `Beneficiary`, `Devices & Signals`, `Why & Metrics`, `Communication & Help`) + clickable `Recent Checks` strip |
@@ -143,7 +154,7 @@ git push origin Updated
 - `android-companion/app/src/main/java/com/winch/companion/WinchApiClient.kt` — Sync risk scoring client (`/api/v1/risk/score`) + Guardian chat client (`/api/v1/assistant/chat`) with offline fallback.
 - `android-companion/app/src/main/java/com/winch/companion/ProtectionAlertHelper.kt` — High-importance notification channel, pause dialog, permission-free `tel:1930` dialer intent, and `cybercrime.gov.in` intent.
 - `android-companion/app/src/main/res/drawable/ic_winch_logo.xml` — Original Folded-W vector launcher icon.
-- `deploy/gcp_deploy.ps1`, `deploy/GCP_MIGRATION_GUIDE.md`, `cloudbuild.yaml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf` — Production Google Cloud Run (`asia-south1`) deployment kit.
+- `deploy/gcp_deploy.ps1`, `deploy/GCP_MIGRATION_GUIDE.md`, `deploy/vercel-proxy/vercel.json`, `cloudbuild.yaml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf` — Production Google Cloud Run (`asia-south1`) deployment kit & Vercel zero-URL-change proxy.
 
 ---
 

@@ -89,9 +89,14 @@ flowchart LR
 
 ### 1. Interactive 3D Scroll Showcase (`/`)
 - **Three.js Centerpiece (`ScrollHero3D.tsx` + `heroSceneBuilders.ts`):** Sculpted **Folded-W Shield Prism**, cursor-tracking **Neon Guardian Mascot (`"Winchy"`)**, and Antigravity-style interactive neon particle physics layered in front of giant chapter display typography (`WINCH`, `COERCION`, `PRECISION`, `CONTRAST`, `GUARDIAN`, `SOVEREIGN`).
-- **Interactive Pitch Tools:** Live **Same-Call Contrast** toggle (`₹48k` vs `₹500`), **8-language Voice Preview** (`SpeechSynthesis`), Google Cloud `asia-south1` topology, live **Android APK QR code**, and a floating chapter scrubber dock with smooth Auto-Tour mode.
+- **Interactive Pitch Tools:** Live **Real-Handset ₹48,000 Demo Video modal** (`QqWM54JwqWI`), **Same-Call Contrast** toggle (`₹48k` vs `₹500`), **8-language Voice Preview** (`SpeechSynthesis`), Google Cloud `asia-south1` topology, live **Android APK QR code**, team contact (`winch.startup@gmail.com`), and a floating chapter scrubber dock with smooth Auto-Tour mode.
 
-### 2. Daylight & Midnight Sakura Console + Click-to-Ask Visual Shield Map
+### 2. 13-Signal Provenance Board, Kekava Call Engine & Server-Side Bank EWS
+- **13-Signal Matrix (`S01`–`S13`, `SignalBoard13.tsx` + `backend/app/signal_board.py`):** Every transaction assessment renders all 13 signals across `Device (WINCH SDK)`, `Kekava engine` (optional on-device flags only — zero audio/text), `Bank EWS`, and `Derived` convergence (`S12`), plus the combined **Caller Verdict** (`NO CALL`, `NO SCAM SIGNS`, `SUSPICIOUS CALLER`, `LIKELY SCAMMER`).
+- **Server-Side Bank EWS Anti-Forgery (`BankEwsControlCard.tsx` + `backend/app/ews.py`):** Live demo simulator for `S08` (new device binding `<24h`), `S13` (recent SIM swap `<72h`), and `S09` (limit/security reset) enforced server-side inside `apply_ews()` so mobile clients cannot forge EWS facts.
+- **Consented Risk-Team Share & 1930 Authority Pack (`backend/app/extras.py`):** Explicit opt-in customer flow that shares flags/timings only (strictly refusing any `audio`, `transcript`, `call_text`, `recording`, `speech`, or `text` keys) and prepares `SIM-RPT-...` 1930 / `cybercrime.gov.in` packs.
+
+### 3. Daylight & Midnight Sakura Console + Click-to-Ask Visual Shield Map
 - **Sakura Portal (`AuthModal.tsx`) & Dual Polarity (`useTheme.ts`):** Airy Daylight Sakura default (`#FFF7FA` porcelain blush with drifting SVG cherry blossom petals) plus instant **Midnight Sakura** dark switch (`#120B18` deep plum), persistent in `localStorage`.
 - **Visual Shield Map (`VisualContextBoard.tsx`) & Pop-Up Inspector (`VisualInspectorModal.tsx`):** Condenses **Transaction**, **Beneficiary**, **Devices & Signals**, **Why & Metrics**, **Communication & Help**, recent transaction pills, reason codes, and SHAP driver bars into clickable cards—tap any element to inspect numbers in plain English or ask Gemma 4 *"what is this about?"* in one click.
 
@@ -133,8 +138,9 @@ Evaluated on a **customer-disjoint 60/20/20 split** (`8,000` held-out unseen tes
 | Domain | Endpoints |
 | :--- | :--- |
 | **Health & Evaluation** | `GET /health` • `GET /api/v1/evaluation` • `GET /api/v1/analytics/overview` |
-| **Synchronous Risk & Signals** | `POST /api/v1/risk/score` • `POST /api/v1/transactions` • `GET /api/v1/transactions` • `POST /api/v1/signals` |
-| **Cases, Triage & Escalation** | `GET /api/v1/alerts` • `GET/POST /api/v1/cases` • `GET/PATCH /api/v1/cases/{case_id}` • `POST /api/v1/cases/{case_id}/triage` • `GET /api/v1/cases/{case_id}/evidence-pack` • `POST /api/v1/cases/{case_id}/feedback` • `POST /api/v1/protective-actions` |
+| **Synchronous Risk & Signals** | `POST /api/v1/risk/score` (returns 13-signal `signal_board` & `caller_assessment`) • `POST /api/v1/transactions` • `GET /api/v1/transactions` • `POST /api/v1/signals` |
+| **Bank EWS & Risk Console** | `GET/PUT/DELETE /api/v1/ews/{customer_id}` • `GET /api/v1/console/cases` • `GET /console` |
+| **Cases, Triage & Escalation** | `GET /api/v1/alerts` • `GET/POST /api/v1/cases` • `GET/PATCH /api/v1/cases/{case_id}` • `POST /api/v1/cases/{case_id}/triage` • `GET /api/v1/cases/{case_id}/evidence-pack` • `POST /api/v1/cases/{case_id}/customer-report` • `POST /api/v1/cases/{case_id}/report-authorities` • `POST /api/v1/cases/{case_id}/feedback` • `POST /api/v1/protective-actions` |
 | **Gemma 4 Guardian (8 Languages)** | `GET /api/v1/assistant/languages` • `POST /api/v1/assistant/chat` • `POST /api/v1/assistant/explain-item` |
 | **Auth, RBAC & Admin Policy** | `POST /api/v1/auth/register` • `POST /api/v1/auth/login` • `POST /api/v1/auth/demo-login` • `GET /api/v1/auth/me` • `POST /api/v1/auth/gcp-identity-verify` • `GET/PATCH /api/v1/admin/policy` • `GET /api/v1/admin/users` • `GET /api/v1/audit-logs` |
 | **Android APK Distribution** | `GET /api/v1/downloads/apk/metadata` • `GET /api/v1/downloads/winch-companion.apk` |
@@ -183,6 +189,8 @@ Copy-Item .env.example .env
 ```powershell
 cd backend
 .venv\Scripts\python.exe tests\test_core_functions.py
+.venv\Scripts\python.exe tests\test_call_content_rules.py
+.venv\Scripts\python.exe tests\test_signal_board.py
 .venv\Scripts\python.exe verify_poc.py
 .venv\Scripts\python.exe tests\verify_upgrade_features.py
 .venv\Scripts\python.exe tests\verify_guardian_and_redesign.py

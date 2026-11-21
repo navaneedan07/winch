@@ -380,8 +380,17 @@ class WinchRiskEngine:
     """Orchestrates sub-50ms contextual rules, calibrated ML inference, and SHAP."""
 
     def __init__(self, model_path: str = MODEL_PATH):
-        """Load the pre-trained model bundle if available on disk."""
+        """Load the pre-trained model bundle if available on disk and warm up predictors."""
         self.bundle: Optional[dict] = joblib.load(model_path) if os.path.exists(model_path) else None
+        if self.bundle is not None:
+            try:
+                feature_cols = self.bundle["feature_cols"]
+                warmup_row = pd.DataFrame([[0.0] * len(feature_cols)], columns=feature_cols)
+                scoring_model = self.bundle.get("calibrated_model", self.bundle["model"])
+                scoring_model.predict_proba(warmup_row)
+                compute_shap_drivers(self.bundle["explainer"], warmup_row, feature_cols, top_k=1)
+            except Exception:
+                pass
 
     def score(
         self,
