@@ -8,7 +8,7 @@
 export const videos = {
   explainer: {
     // What WINCH is, the problem and our solution.
-    url: '[INSERT_EXPLAINER_VIDEO_URL]',
+    url: 'https://youtu.be/FTkxphCE-Qc',
     label: 'Explainer',
     title: 'What is WINCH?',
     description:
