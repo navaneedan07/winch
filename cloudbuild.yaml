@@ -4,8 +4,10 @@ substitutions:
   _API_SERVICE: winch-api
   _WEB_SERVICE: winch-web
   _LANDING_SERVICE: winch-landing
-  _VERTEX_MODEL: gemma-4-26b-a4b-it-maas
+  _VERTEX_MODEL: google/gemma-4-26b-a4b-it-maas
   _PUBSUB_TOPIC: winch-risk-events
+  _VITE_API_URL: https://winch-api-ptpw3k6b6a-el.a.run.app
+  _TAG: latest
 
 steps:
   - name: gcr.io/cloud-builders/docker
@@ -13,14 +15,14 @@ steps:
     args:
       - build
       - -t
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:$SHORT_SHA
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:${_TAG}
       - ./backend
 
   - name: gcr.io/cloud-builders/docker
     id: Push Backend Image
     args:
       - push
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:$SHORT_SHA
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:${_TAG}
 
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     id: Deploy Backend to Cloud Run
@@ -29,7 +31,7 @@ steps:
       - run
       - deploy
       - ${_API_SERVICE}
-      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:$SHORT_SHA
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:${_TAG}
       - --region=${_REGION}
       - --platform=managed
       - --allow-unauthenticated
@@ -43,14 +45,14 @@ steps:
       - --build-arg
       - VITE_API_URL=${_VITE_API_URL}
       - -t
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:$SHORT_SHA
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:${_TAG}
       - ./frontend
 
   - name: gcr.io/cloud-builders/docker
     id: Push Frontend Image
     args:
       - push
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:$SHORT_SHA
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:${_TAG}
 
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     id: Deploy Frontend to Cloud Run
@@ -59,7 +61,7 @@ steps:
       - run
       - deploy
       - ${_WEB_SERVICE}
-      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:$SHORT_SHA
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:${_TAG}
       - --region=${_REGION}
       - --platform=managed
       - --allow-unauthenticated
@@ -70,14 +72,14 @@ steps:
     args:
       - build
       - -t
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_LANDING_SERVICE}:$SHORT_SHA
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_LANDING_SERVICE}:${_TAG}
       - ./landing
 
   - name: gcr.io/cloud-builders/docker
     id: Push Landing Image
     args:
       - push
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_LANDING_SERVICE}:$SHORT_SHA
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_LANDING_SERVICE}:${_TAG}
 
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     id: Deploy Landing to Cloud Run
@@ -86,13 +88,13 @@ steps:
       - run
       - deploy
       - ${_LANDING_SERVICE}
-      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_LANDING_SERVICE}:$SHORT_SHA
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_LANDING_SERVICE}:${_TAG}
       - --region=${_REGION}
       - --platform=managed
       - --allow-unauthenticated
       - --port=8080
 
 images:
-  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:$SHORT_SHA
-  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:$SHORT_SHA
-  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_LANDING_SERVICE}:$SHORT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:${_TAG}
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:${_TAG}
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_LANDING_SERVICE}:${_TAG}
