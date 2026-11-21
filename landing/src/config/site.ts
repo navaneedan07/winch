@@ -16,7 +16,7 @@ export const videos = {
   },
   demo: {
     // How WINCH actually works: risk detection and payment intervention.
-    url: 'https://youtu.be/QqWM54JwqWI',
+    url: 'https://youtu.be/Ap7Ifdl1SdY',
     label: 'Product Demo',
     title: 'WINCH working prototype',
     description:
