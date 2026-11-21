@@ -10,9 +10,14 @@ import {
   apiCall,
   ApkMetadata,
   AuditLogItem,
+  AuthorityReportResponse,
   BankPolicyConfig,
+  ConsoleCaseItem,
+  CustomerReportResponse,
   EvaluationReport,
   EvidencePack,
+  EwsFacts,
+  EwsResponse,
   getBaseUrl,
   InspectedContextItem,
   RiskAssessmentResponse,
@@ -80,6 +85,13 @@ export function useWinchWorkbench({
   );
   const [triageResult, setTriageResult] = useState<TriageResponse | null>(null);
   const [evidencePack, setEvidencePack] = useState<EvidencePack | null>(null);
+  const [ewsFacts, setEwsFacts] = useState<EwsFacts | null>(null);
+  const [ewsLoading, setEwsLoading] = useState<boolean>(false);
+  const [consoleCases, setConsoleCases] = useState<ConsoleCaseItem[]>([]);
+  const [customerReportReceipt, setCustomerReportReceipt] =
+    useState<CustomerReportResponse | null>(null);
+  const [authorityReportResult, setAuthorityReportResult] =
+    useState<AuthorityReportResponse | null>(null);
   const [statusBanner, setStatusBanner] = useState<string>("");
 
   const updateApiUrl = useCallback((nextUrl: string) => {
@@ -129,10 +141,37 @@ export function useWinchWorkbench({
       setPolicy(pol);
       setRecentTransactions(txns);
       setBackendOnline(true);
+
+      // Enrich queue details with teammate 13-signal board, consented reports & 1930 packs cleanly.
+      try {
+        const cases = await apiCall<ConsoleCaseItem[]>("/api/v1/console/cases?limit=30");
+        setConsoleCases(cases);
+      } catch {
+        // Resilient optional enrichment
+      }
     } catch {
       setBackendOnline(false);
     }
   }, [enabled]);
+
+  const refreshEws = useCallback(
+    async (customerId: string) => {
+      if (!enabled || !customerId.trim()) return;
+      try {
+        const res = await apiCall<EwsResponse>(
+          `/api/v1/ews/${encodeURIComponent(customerId.trim())}`
+        );
+        setEwsFacts(res.facts);
+      } catch {
+        // Keep safe defaults offline
+      }
+    },
+    [enabled]
+  );
+
+  useEffect(() => {
+    void refreshEws(form.customer_id);
+  }, [apiUrl, enabled, form.customer_id, refreshEws]);
 
   useEffect(() => {
     void refreshApkMetadata();
@@ -166,6 +205,8 @@ export function useWinchWorkbench({
     setForm(preset.payload);
     setTriageResult(null);
     setEvidencePack(null);
+    setCustomerReportReceipt(null);
+    setAuthorityReportResult(null);
     setTriageOpen(false);
   }, []);
 
@@ -194,6 +235,8 @@ export function useWinchWorkbench({
         setPulseSeq((n) => n + 1);
         setTriageResult(null);
         setEvidencePack(null);
+        setCustomerReportReceipt(null);
+        setAuthorityReportResult(null);
         setTriageOpen(res.recommendation !== "ALLOW" && !res.shadow_mode_active);
         setBackendOnline(true);
         setTimeout(() => {
@@ -274,6 +317,123 @@ export function useWinchWorkbench({
       );
     }
   }, []);
+
+  const updateEwsFacts = useCallback(
+    async (patch: Partial<EwsFacts>) => {
+      const custId = form.customer_id.trim();
+      if (!custId) return;
+      setEwsLoading(true);
+      try {
+        const res = await apiCall<EwsResponse>(`/api/v1/ews/${encodeURIComponent(custId)}`, {
+          method: "PUT",
+          body: JSON.stringify(patch),
+        });
+        setEwsFacts(res.facts);
+        setStatusBanner(
+          `Updated Bank EWS for ${custId} (S08 binding=${res.facts.device_binding_age_hours}h, S13 SIM=${
+            res.facts.sim_change_hours_ago ?? "clean"
+          }, S09 limit=${res.facts.recent_limit_change ? "changed" : "normal"}). Click Re-Score to test!`
+        );
+      } catch (err) {
+        setStatusBanner(`Bank EWS Error: ${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        setEwsLoading(false);
+      }
+    },
+    [form.customer_id]
+  );
+
+  const resetEwsFacts = useCallback(async () => {
+    const custId = form.customer_id.trim();
+    if (!custId) return;
+    setEwsLoading(true);
+    try {
+      const res = await apiCall<EwsResponse>(`/api/v1/ews/${encodeURIComponent(custId)}`, {
+        method: "DELETE",
+      });
+      setEwsFacts(res.facts);
+      setStatusBanner(`Reset Bank EWS for ${custId} back to trusted 400-day defaults.`);
+    } catch (err) {
+      setStatusBanner(`Bank EWS Reset Error: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setEwsLoading(false);
+    }
+  }, [form.customer_id]);
+
+  const shareConsentedCustomerReport = useCallback(
+    async (caseId: string) => {
+      try {
+        const res = await apiCall<CustomerReportResponse>(
+          `/api/v1/cases/${caseId}/customer-report`,
+          {
+            method: "POST",
+            body: JSON.stringify({
+              consent: {
+                granted: true,
+                scope: ["risk_flags", "signal_timings", "caller_verdict"],
+                granted_at: new Date().toISOString(),
+                version: "1",
+              },
+              report: {
+                call_summary: {
+                  caller_verdict: assessment?.caller_assessment?.label || "UNVERIFIED",
+                  confidence: assessment?.caller_assessment?.confidence ?? 0,
+                  call_content_status: form.call_content_status || "NOT_REPORTED",
+                  risk_index: assessment?.risk_index ?? null,
+                  triggered_signal_ids: (assessment?.signal_board || [])
+                    .filter((sig) => sig.status === "TRIGGERED")
+                    .map((sig) => sig.id),
+                  shared_channel: "SAKURA_CUSTOMER_CONSENT",
+                },
+              },
+            }),
+          }
+        );
+        setCustomerReportReceipt(res);
+        setStatusBanner(
+          `Shared consented risk-flag report #${res.report_id} to Risk Team for ${caseId} (zero audio/transcript stored).`
+        );
+        void refreshLiveFeeds();
+      } catch (err) {
+        setStatusBanner(
+          `Customer Report Error: ${err instanceof Error ? err.message : String(err)}`
+        );
+      }
+    },
+    [assessment, form.call_content_status, refreshLiveFeeds]
+  );
+
+  const prepareAuthorityReportPack = useCallback(
+    async (caseId: string, customerNote: string) => {
+      try {
+        const res = await apiCall<AuthorityReportResponse>(
+          `/api/v1/cases/${caseId}/report-authorities`,
+          {
+            method: "POST",
+            body: JSON.stringify({
+              consent: {
+                granted: true,
+                scope: ["1930_summary", "transaction_facts"],
+                granted_at: new Date().toISOString(),
+                version: "1",
+              },
+              note: customerNote.slice(0, 400),
+            }),
+          }
+        );
+        setAuthorityReportResult(res);
+        setStatusBanner(
+          `Prepared 1930 / cybercrime.gov.in Report Pack (${res.reference}). Customer files it — never auto-submitted.`
+        );
+        void refreshLiveFeeds();
+      } catch (err) {
+        setStatusBanner(
+          `1930 Report Pack Error: ${err instanceof Error ? err.message : String(err)}`
+        );
+      }
+    },
+    [refreshLiveFeeds]
+  );
 
   const submitFeedback = useCallback(
     async (caseId: string, label: string) => {
@@ -393,6 +553,11 @@ export function useWinchWorkbench({
     setQNote,
     triageResult,
     evidencePack,
+    ewsFacts,
+    ewsLoading,
+    consoleCases,
+    customerReportReceipt,
+    authorityReportResult,
     statusBanner,
     setStatusBanner,
     displayedAlert,
@@ -404,6 +569,10 @@ export function useWinchWorkbench({
     runTriage,
     triggerMockAction,
     fetchEvidencePack,
+    updateEwsFacts,
+    resetEwsFacts,
+    shareConsentedCustomerReport,
+    prepareAuthorityReportPack,
     submitFeedback,
     updatePolicy,
   };

@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Cloud,
   Download,
+  ExternalLink,
   RefreshCw,
   ScrollText,
   Shield,
@@ -19,6 +20,7 @@ import {
   AuditLogItem,
   BankPolicyConfig,
   getApkDownloadUrl,
+  getLegacyConsoleUrl,
   UserProfile,
 } from "../api";
 
@@ -248,14 +250,25 @@ export default function BankAdminTab({
             <div className="font-mono text-[10px] sakura-muted truncate">
               SHA-256: {apkMeta?.sha256 ?? "served from /downloads/winch-companion-poc.apk"}
             </div>
-            <a
-              href={apkMeta?.available ? getApkDownloadUrl() : "/downloads/winch-companion-poc.apk"}
-              download="winch-companion-poc.apk"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#5B28EE] text-white text-[11px] font-semibold"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Download Signed PoC APK
-            </a>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={apkMeta?.available ? getApkDownloadUrl() : "/downloads/winch-companion-poc.apk"}
+                download="winch-companion-poc.apk"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#5B28EE] text-white text-[11px] font-semibold"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download Signed PoC APK
+              </a>
+              <a
+                href={getLegacyConsoleUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl sakura-pill text-[11px] font-semibold text-[#5B28EE]"
+              >
+                Open Classic Risk Console (/console)
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
           </div>
         </section>
       </div>

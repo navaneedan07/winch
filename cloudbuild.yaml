@@ -3,6 +3,7 @@ substitutions:
   _REPO: winch-containers
   _API_SERVICE: winch-api
   _WEB_SERVICE: winch-web
+  _LANDING_SERVICE: winch-landing
   _VERTEX_MODEL: gemma-4-26b-a4b-it-maas
   _PUBSUB_TOPIC: winch-risk-events
 
@@ -64,6 +65,34 @@ steps:
       - --allow-unauthenticated
       - --port=8080
 
+  - name: gcr.io/cloud-builders/docker
+    id: Build Landing Image
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_LANDING_SERVICE}:$SHORT_SHA
+      - ./landing
+
+  - name: gcr.io/cloud-builders/docker
+    id: Push Landing Image
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_LANDING_SERVICE}:$SHORT_SHA
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    id: Deploy Landing to Cloud Run
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_LANDING_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_LANDING_SERVICE}:$SHORT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --port=8080
+
 images:
   - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_API_SERVICE}:$SHORT_SHA
   - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_WEB_SERVICE}:$SHORT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_LANDING_SERVICE}:$SHORT_SHA

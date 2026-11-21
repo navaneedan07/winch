@@ -23,6 +23,90 @@ export const clearAuthToken = (): void => {
 export const getApkDownloadUrl = (): string =>
   `${getBaseUrl().trim().replace(/\/+$/, "")}/api/v1/downloads/winch-companion.apk`;
 
+export const getLegacyConsoleUrl = (): string =>
+  `${getBaseUrl().trim().replace(/\/+$/, "")}/console`;
+
+export type CallContentStatus = "NOT_REPORTED" | "NOT_RUNNING" | "NO_AUDIO" | "HEARD";
+export type CallVerdict = "CLEAR" | "SUSPICIOUS" | "SCAM";
+export type SignalBoardStatus = "TRIGGERED" | "CLEAR" | "UNAVAILABLE";
+
+export interface SignalBoardItem {
+  id: string;
+  name: string;
+  source: string;
+  status: SignalBoardStatus;
+  score: number;
+  evidence: string;
+}
+
+export interface CallerAssessment {
+  label: string;
+  confidence: number;
+  basis: string[];
+  call_content: string;
+  risk_index?: number;
+}
+
+export interface EwsFacts {
+  device_binding_age_hours: number;
+  sim_change_hours_ago: number | null;
+  recent_limit_change: boolean;
+}
+
+export interface EwsResponse {
+  customer_id: string;
+  facts: EwsFacts;
+  is_simulated: boolean;
+}
+
+export interface CustomerReportResponse {
+  status: string;
+  case_id: string;
+  report_id: number;
+  consent_recorded: boolean;
+}
+
+export interface AuthorityReportResponse {
+  status: string;
+  reference: string;
+  pack: Record<string, unknown> & {
+    how_to_file?: string[];
+  };
+  channels: string[];
+  disclaimer: string;
+}
+
+export interface ConsoleCaseItem {
+  case_id: string;
+  transaction_id: string;
+  status: string;
+  created_utc: string | null;
+  created_ist: string;
+  updated_ist: string;
+  amount: number | null;
+  beneficiary_id: string | null;
+  risk_index: number | null;
+  recommendation: string | null;
+  reason_codes: string[];
+  signal_board: SignalBoardItem[];
+  caller_assessment: CallerAssessment | null;
+  customer_reports: Array<{
+    id: number;
+    at_ist: string;
+    consent: Record<string, unknown>;
+    report: Record<string, unknown>;
+  }>;
+  authority_report: {
+    reference: string;
+    status: string;
+    at_ist: string;
+  } | null;
+  protective_actions: Array<{
+    action: string;
+    at_ist: string;
+  }>;
+}
+
 export type UserRole = "DEMO_USER" | "ANALYST" | "BANK_ADMIN";
 export type TriageLang = "en" | "hi" | "ta" | "te" | "kn" | "ml" | "mr" | "bn";
 export type AssistantLanguageCode = "auto" | TriageLang;
@@ -151,6 +235,13 @@ export interface SignalPayload {
   payment_started_during_call: "TRUE" | "FALSE" | "UNKNOWN";
   screen_share_or_remote_access: "TRUE" | "FALSE" | "UNKNOWN";
   signal_freshness_seconds: number;
+  call_duration_seconds?: number;
+  call_content_status?: CallContentStatus;
+  kekava_verdict?: CallVerdict;
+  kekava_pressure?: boolean;
+  seconds_since_scam_sign?: number | null;
+  call_ended_seconds_ago?: number | null;
+  caller_reported_scam?: "TRUE" | "FALSE" | "UNKNOWN";
   is_new_beneficiary: boolean;
   beneficiary_age_minutes: number;
   otp_requested_during_call: boolean;
@@ -185,6 +276,8 @@ export interface RiskAssessmentResponse {
   alert_id?: string | null;
   case_id?: string | null;
   cached_idempotent_replay: boolean;
+  signal_board?: SignalBoardItem[];
+  caller_assessment?: CallerAssessment | null;
 }
 
 export interface RetrievedPlaybook {

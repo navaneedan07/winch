@@ -10,19 +10,30 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  FileCheck2,
   Lock,
   MessageCircleHeart,
   PhoneCall,
   Radio,
+  Share2,
   ShieldAlert,
   SlidersHorizontal,
   Smartphone,
   Volume2,
   Zap,
 } from "lucide-react";
-import { RiskAssessmentResponse, TriageLang, TriageResponse } from "../api";
+import {
+  AuthorityReportResponse,
+  CallContentStatus,
+  CallVerdict,
+  CustomerReportResponse,
+  RiskAssessmentResponse,
+  TriageLang,
+  TriageResponse,
+} from "../api";
 import { FormPayload, PRESET_LIST } from "../data/presets";
 import {
+  downloadJsonArtifact,
   formatInr,
   formatModelDisplayName,
   getRiskBadgeClasses,
@@ -71,6 +82,14 @@ export interface PhoneSimulatorProps {
   readonly onTriggerMockAction: (action: string) => void;
   /** Download the 1930 Evidence Pack JSON artifact for the active case. */
   readonly onFetchEvidencePack: (caseId: string) => void;
+  /** Latest consented risk-flag report receipt shared by the customer. */
+  readonly customerReportReceipt?: CustomerReportResponse | null;
+  /** Latest prepared 1930 / cybercrime.gov.in customer report pack. */
+  readonly authorityReportResult?: AuthorityReportResponse | null;
+  /** Share consented risk flags & timings (no audio/text) to the bank's risk team. */
+  readonly onShareConsentedReport?: (caseId: string) => void;
+  /** Prepare the simulated 1930 / cybercrime.gov.in authority report pack. */
+  readonly onPrepareAuthorityReport?: (caseId: string, note: string) => void;
   /** Open the conversational Voice/Text Gemma 4 Guardian drawer for deeper human help. */
   readonly onOpenVoiceGuardian?: () => void;
 }
@@ -236,9 +255,14 @@ export default function PhoneSimulator({
   triageResult,
   onTriggerMockAction,
   onFetchEvidencePack,
+  customerReportReceipt,
+  authorityReportResult,
+  onShareConsentedReport,
+  onPrepareAuthorityReport,
   onOpenVoiceGuardian,
 }: PhoneSimulatorProps) {
   const [showSignalControls, setShowSignalControls] = useState<boolean>(false);
+  const [reportConsentGranted, setReportConsentGranted] = useState<boolean>(false);
   const islandAlert = resolveDeviceStatusPill(form);
   const customerVerdict = resolveCustomerPhoneVerdict(assessment, form.amount);
 
@@ -450,6 +474,67 @@ export default function PhoneSimulator({
                 <option value="HIGH">HIGH</option>
               </select>
             </div>
+
+            {/* Kekava On-Device Call Engine (Flags Only — Never Audio/Transcript) */}
+            <div className="pt-2 border-t border-[var(--sakura-border)] space-y-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[#5B28EE] font-semibold">
+                Kekava Call Engine (On-Device Flags Only)
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label htmlFor="sim-kekava-status" className="block text-[10px] sakura-muted mb-1">
+                    Call Content Status
+                  </label>
+                  <select
+                    id="sim-kekava-status"
+                    value={form.call_content_status || "NOT_REPORTED"}
+                    onChange={(e) =>
+                      onChangeForm({
+                        ...form,
+                        call_content_status: e.target.value as CallContentStatus,
+                      })
+                    }
+                    className="w-full sakura-input rounded-lg px-2 py-1 text-[11px] font-mono"
+                  >
+                    <option value="NOT_REPORTED">NOT_REPORTED</option>
+                    <option value="NOT_RUNNING">NOT_RUNNING</option>
+                    <option value="NO_AUDIO">NO_AUDIO</option>
+                    <option value="HEARD">HEARD</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="sim-kekava-verdict" className="block text-[10px] sakura-muted mb-1">
+                    Kekava Verdict
+                  </label>
+                  <select
+                    id="sim-kekava-verdict"
+                    value={form.kekava_verdict || "CLEAR"}
+                    onChange={(e) =>
+                      onChangeForm({
+                        ...form,
+                        kekava_verdict: e.target.value as CallVerdict,
+                      })
+                    }
+                    className="w-full sakura-input rounded-lg px-2 py-1 text-[11px] font-mono"
+                  >
+                    <option value="CLEAR">CLEAR</option>
+                    <option value="SUSPICIOUS">SUSPICIOUS</option>
+                    <option value="SCAM">SCAM</option>
+                  </select>
+                </div>
+              </div>
+              <label className="flex items-center justify-between sakura-input rounded-lg px-2.5 py-1.5 cursor-pointer">
+                <span className="text-[11px] sakura-ink">Kekava Pressure / Urgency Detected</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.kekava_pressure)}
+                  onChange={(e) =>
+                    onChangeForm({ ...form, kekava_pressure: e.target.checked })
+                  }
+                  className="accent-[#E04F7B]"
+                />
+              </label>
+            </div>
           </div>
         )}
       </div>
@@ -631,7 +716,7 @@ export default function PhoneSimulator({
                   >
                     Mock Callback
                   </button>
-                  {assessment.case_id && (
+                    {assessment.case_id && (
                     <button
                       type="button"
                       onClick={() => onFetchEvidencePack(assessment.case_id!)}
@@ -642,6 +727,78 @@ export default function PhoneSimulator({
                     </button>
                   )}
                 </div>
+              </div>
+            )}
+
+            {/* Consented Risk-Team Share & 1930 Authority Pack (Track 2 Integrated) */}
+            {assessment.case_id && (onShareConsentedReport || onPrepareAuthorityReport) && (
+              <div className="bg-white/90 border border-[#5B28EE]/25 rounded-xl p-2.5 space-y-2 text-[#1E1624]">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#5B28EE] font-bold">
+                  Consented Risk Report &amp; 1930 Pack
+                </div>
+                <label className="flex items-start gap-2 text-[11px] cursor-pointer leading-snug">
+                  <input
+                    type="checkbox"
+                    checked={reportConsentGranted}
+                    onChange={(e) => setReportConsentGranted(e.target.checked)}
+                    className="mt-0.5 accent-[#5B28EE]"
+                  />
+                  <span>
+                    I consent to share <strong>risk flags &amp; timings only</strong> (zero audio or
+                    call transcript stored).
+                  </span>
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {onShareConsentedReport && (
+                    <button
+                      type="button"
+                      disabled={!reportConsentGranted}
+                      onClick={() => onShareConsentedReport(assessment.case_id!)}
+                      className="flex-1 min-w-[140px] py-1.5 px-2.5 rounded-lg bg-[#5B28EE] hover:bg-[#4B1CD6] disabled:opacity-45 text-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <Share2 className="w-3 h-3" />
+                      Share Flags to Risk Team
+                    </button>
+                  )}
+                  {onPrepareAuthorityReport && (
+                    <button
+                      type="button"
+                      disabled={!reportConsentGranted}
+                      onClick={() => onPrepareAuthorityReport(assessment.case_id!, qNote)}
+                      className="flex-1 min-w-[140px] py-1.5 px-2.5 rounded-lg bg-[#191124] hover:bg-[#2E1E42] disabled:opacity-45 text-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <FileCheck2 className="w-3 h-3" />
+                      Prepare 1930 Pack
+                    </button>
+                  )}
+                </div>
+
+                {customerReportReceipt && (
+                  <div className="px-2.5 py-1.5 rounded-lg badge-low border text-[10px] font-mono">
+                    Shared flags receipt #{customerReportReceipt.report_id} • Consent recorded
+                  </div>
+                )}
+
+                {authorityReportResult && (
+                  <div className="px-2.5 py-2 rounded-lg bg-[#F5F2FF] border border-[#5B28EE]/30 text-[10px] space-y-1">
+                    <div className="flex items-center justify-between gap-2 font-mono font-bold text-[#5B28EE]">
+                      <span>Ref: {authorityReportResult.reference}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadJsonArtifact(
+                            `${authorityReportResult.reference}_1930_pack.json`,
+                            authorityReportResult
+                          )
+                        }
+                        className="underline cursor-pointer"
+                      >
+                        Download JSON
+                      </button>
+                    </div>
+                    <div className="text-[#4B4256]">{authorityReportResult.disclaimer}</div>
+                  </div>
+                )}
               </div>
             )}
           </div>

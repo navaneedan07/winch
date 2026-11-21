@@ -4,13 +4,21 @@
  */
 
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
-import { AlertItem, AnalyticsOverview, InspectedContextItem } from "../api";
+import { ExternalLink, FileCheck2, Share2, Sparkles } from "lucide-react";
+import {
+  AlertItem,
+  AnalyticsOverview,
+  ConsoleCaseItem,
+  getLegacyConsoleUrl,
+  InspectedContextItem,
+} from "../api";
 import { formatInr, getRiskBadgeClasses } from "../utils/formatters";
+import SignalBoard13 from "./SignalBoard13";
 
 export interface AnalystQueueTabProps {
   readonly overview: AnalyticsOverview | null;
   readonly alerts: AlertItem[];
+  readonly consoleCases?: ConsoleCaseItem[];
   readonly onSubmitFeedback: (caseId: string, label: string) => void;
   readonly onInspectItem?: (item: InspectedContextItem) => void;
 }
@@ -21,6 +29,7 @@ export interface AnalystQueueTabProps {
 export default function AnalystQueueTab({
   overview,
   alerts,
+  consoleCases,
   onSubmitFeedback,
   onInspectItem,
 }: AnalystQueueTabProps) {
@@ -31,6 +40,9 @@ export default function AnalystQueueTab({
     filterLevel === "ALL" ? alerts : alerts.filter((a) => a.risk_level === filterLevel);
   const queueSelectedAlert =
     filtered.find((a) => a.alert_id === selectedAlertId) || filtered[0] || null;
+  const matchedConsoleCase = queueSelectedAlert?.case_id
+    ? (consoleCases || []).find((c) => c.case_id === queueSelectedAlert.case_id) || null
+    : null;
 
   return (
     <main className="p-6 max-w-[1600px] mx-auto space-y-5">
@@ -64,21 +76,32 @@ export default function AnalystQueueTab({
           Showing <strong className="sakura-ink font-mono">{filtered.length}</strong> queued
           alerts
         </div>
-        <div className="flex items-center gap-1 sakura-pill p-1 rounded-xl">
-          {(["ALL", "HIGH", "MEDIUM"] as const).map((lvl) => (
-            <button
-              key={lvl}
-              type="button"
-              onClick={() => setFilterLevel(lvl)}
-              className={`px-3 py-1 rounded-lg text-[11px] font-mono font-semibold transition cursor-pointer ${
-                filterLevel === lvl
-                  ? "bg-gradient-to-r from-[#5B28EE] to-[#E04F7B] text-white"
-                  : "sakura-muted hover:sakura-ink"
-              }`}
-            >
-              {lvl}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={getLegacyConsoleUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-xl sakura-pill text-[11px] font-semibold text-[#5B28EE] flex items-center gap-1.5 hover:border-[#5B28EE]/45"
+          >
+            Classic Risk Console (/console)
+            <ExternalLink className="w-3 h-3" />
+          </a>
+          <div className="flex items-center gap-1 sakura-pill p-1 rounded-xl">
+            {(["ALL", "HIGH", "MEDIUM"] as const).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setFilterLevel(lvl)}
+                className={`px-3 py-1 rounded-lg text-[11px] font-mono font-semibold transition cursor-pointer ${
+                  filterLevel === lvl
+                    ? "bg-gradient-to-r from-[#5B28EE] to-[#E04F7B] text-white"
+                    : "sakura-muted hover:sakura-ink"
+                }`}
+              >
+                {lvl}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -233,6 +256,51 @@ export default function AnalystQueueTab({
                     </div>
                   ))}
                 </div>
+              )}
+
+              {matchedConsoleCase &&
+                (matchedConsoleCase.customer_reports.length > 0 ||
+                  matchedConsoleCase.authority_report ||
+                  matchedConsoleCase.protective_actions.length > 0) && (
+                  <div className="bg-[var(--sakura-subtle)]/75 border border-[#5B28EE]/25 rounded-xl p-3 space-y-2">
+                    <div className="font-bold text-[#5B28EE]">
+                      Customer Consents, 1930 Packs &amp; Actions
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-[10px] font-mono">
+                      {matchedConsoleCase.customer_reports.map((rep) => (
+                        <span
+                          key={rep.id}
+                          className="px-2 py-0.5 rounded-full badge-low border flex items-center gap-1"
+                        >
+                          <Share2 className="w-2.5 h-2.5" />
+                          Consented Report #{rep.id} ({rep.at_ist} IST)
+                        </span>
+                      ))}
+                      {matchedConsoleCase.authority_report && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#5B28EE]/12 border border-[#5B28EE]/35 text-[#5B28EE] font-semibold flex items-center gap-1">
+                          <FileCheck2 className="w-2.5 h-2.5" />
+                          1930 Pack: {matchedConsoleCase.authority_report.reference}
+                        </span>
+                      )}
+                      {matchedConsoleCase.protective_actions.map((act, idx) => (
+                        <span
+                          key={`${act.action}-${idx}`}
+                          className="px-2 py-0.5 rounded-full badge-medium border"
+                        >
+                          {act.action} ({act.at_ist} IST)
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+              {matchedConsoleCase && matchedConsoleCase.signal_board.length > 0 && (
+                <SignalBoard13
+                  signalBoard={matchedConsoleCase.signal_board}
+                  callerAssessment={matchedConsoleCase.caller_assessment}
+                  compact
+                  onInspectItem={onInspectItem}
+                />
               )}
 
               {queueSelectedAlert.case_id && (
