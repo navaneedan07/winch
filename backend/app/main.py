@@ -5,7 +5,7 @@ from typing import Dict, Optional
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.ai_copilot import WinchAICopilot
@@ -271,19 +271,61 @@ def get_apk_metadata():
     return compute_apk_metadata()
 
 
-@app.get("/api/v1/downloads/winch-companion.apk")
-def download_companion_apk():
-    """Stream the compiled Android Companion PoC APK with standard package MIME headers."""
+def _resolve_apk_or_404() -> str:
+    """Resolve the bundled APK path or raise HTTP 404 if missing."""
     apk_path = resolve_apk_file_path()
     if not os.path.isfile(apk_path):
         raise HTTPException(
             status_code=404,
             detail="Android Companion APK not bundled yet. Build app-debug.apk and sync to backend/assets/.",
         )
-    return FileResponse(
-        path=apk_path,
+    return apk_path
+
+
+def _iter_apk_chunks(path: str, chunk_size: int = 65536):
+    """Stream APK binary bytes incrementally so Cloud Run transfers remain chunked."""
+    with open(path, "rb") as handle:
+        while True:
+            chunk = handle.read(chunk_size)
+            if not chunk:
+                break
+            yield chunk
+
+
+@app.head("/api/v1/downloads/winch-companion.apk")
+def head_companion_apk():
+    """Return package headers and byte size for APK preflight checks without buffering."""
+    public_url = settings.gcp_apk_public_url.strip()
+    if public_url:
+        return RedirectResponse(url=public_url, status_code=302)
+    apk_path = _resolve_apk_or_404()
+    return Response(
+        status_code=200,
         media_type="application/vnd.android.package-archive",
-        filename="winch-companion-poc.apk",
+        headers={
+            "Content-Disposition": 'attachment; filename="winch-companion-poc.apk"',
+            "Content-Length": str(os.path.getsize(apk_path)),
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "public, max-age=300",
+        },
+    )
+
+
+@app.get("/api/v1/downloads/winch-companion.apk")
+def download_companion_apk():
+    """Stream the compiled Android Companion PoC APK with chunked transfer encoding."""
+    public_url = settings.gcp_apk_public_url.strip()
+    if public_url:
+        return RedirectResponse(url=public_url, status_code=302)
+    apk_path = _resolve_apk_or_404()
+    return StreamingResponse(
+        _iter_apk_chunks(apk_path),
+        media_type="application/vnd.android.package-archive",
+        headers={
+            "Content-Disposition": 'attachment; filename="winch-companion-poc.apk"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "public, max-age=300",
+        },
     )
 
 
