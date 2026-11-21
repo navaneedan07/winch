@@ -3,10 +3,13 @@
 import json
 import os
 import re
+import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 
+import google.auth
 import joblib
 from google import genai
+from google.auth.transport.requests import Request as GoogleAuthRequest
 from google.genai import types
 
 from app.config import settings
@@ -52,19 +55,90 @@ def sanitize_user_text(text: str) -> Tuple[str, bool]:
 
 
 def strip_json_fences(raw_text: str) -> str:
-    """Remove optional Markdown ``json`` code fences from LLM responses.
+    """Remove optional thinking tags and Markdown ``json`` code fences from LLM responses.
 
     Args:
         raw_text: Raw text returned by the generative model.
 
     Returns:
-        Trimmed JSON string without surrounding triple backticks.
+        Trimmed JSON string without thinking tags or surrounding triple backticks.
     """
     text = (raw_text or "").strip()
+    text = re.sub(r"<thought>.*?</thought>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
         text = re.sub(r"\s*```$", "", text)
     return text.strip()
+
+
+def normalize_vertex_maas_model(model_id: str) -> str:
+    """Ensure Vertex AI MaaS model identifiers include the ``google/`` publisher prefix."""
+    clean = (model_id or "").strip()
+    if not clean:
+        return "google/gemma-4-26b-a4b-it-maas"
+    if "/" not in clean and clean.startswith("gemma-"):
+        return f"google/{clean}"
+    return clean
+
+
+def extract_json_payload(raw_text: str) -> Dict[str, Any]:
+    """Parse JSON from raw LLM text, tolerating thinking tags, code fences, or outer prose."""
+    cleaned = strip_json_fences(raw_text)
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+        if not match:
+            raise
+        return json.loads(match.group(0))
+
+
+def call_vertex_gemma_maas(
+    prompt: str,
+    project_id: str,
+    location: str,
+    model_id: str,
+    timeout_seconds: int = 35,
+) -> Tuple[Dict[str, Any], str]:
+    """Invoke Gemma 4 MaaS via Vertex AI's OpenAI-compatible Chat Completions endpoint."""
+    credentials, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+    credentials.refresh(GoogleAuthRequest())
+
+    clean_location = (location or "global").strip()
+    host = (
+        "aiplatform.googleapis.com"
+        if clean_location == "global"
+        else f"{clean_location}-aiplatform.googleapis.com"
+    )
+    normalized_model = normalize_vertex_maas_model(model_id)
+    url = (
+        f"https://{host}/v1/projects/{project_id}/locations/{clean_location}"
+        "/endpoints/openapi/chat/completions"
+    )
+    payload = json.dumps(
+        {
+            "model": normalized_model,
+            "stream": False,
+            "max_tokens": 2048,
+            "temperature": 0.25,
+            "messages": [{"role": "user", "content": prompt}],
+            "chat_template_kwargs": {"enable_thinking": False},
+        }
+    ).encode("utf-8")
+
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {credentials.token}",
+            "Content-Type": "application/json",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    content = data["choices"][0]["message"]["content"]
+    return extract_json_payload(content), normalized_model
 
 
 def _build_fallback_analyst_brief(
@@ -220,26 +294,48 @@ class WinchAICopilot:
         return 0.0
 
     def _call_json(self, prompt: str) -> Tuple[Dict[str, Any], str]:
-        """Invoke primary Gemma 4 model with Gemini fallback and JSON parsing."""
+        """Invoke primary Gemma 4 model (Vertex OpenAPI MaaS or AI Studio) with Gemini fallback."""
+        last_err: Optional[Exception] = None
+
+        if settings.ai_provider == "vertex" and settings.gcp_project_id:
+            if "gemma" in self.model_id.lower():
+                try:
+                    return call_vertex_gemma_maas(
+                        prompt=prompt,
+                        project_id=settings.gcp_project_id,
+                        location=settings.vertex_location,
+                        model_id=self.model_id,
+                    )
+                except Exception as exc:
+                    last_err = exc
+
+            if self.client is not None:
+                fallback_models = [settings.vertex_fallback_model]
+                if "gemma" not in self.model_id.lower():
+                    fallback_models.insert(0, self.model_id)
+                for model_name in fallback_models:
+                    try:
+                        resp = self.client.models.generate_content(
+                            model=model_name,
+                            contents=prompt,
+                            config=types.GenerateContentConfig(response_mime_type="application/json"),
+                        )
+                        return extract_json_payload(resp.text), model_name
+                    except Exception as exc:
+                        last_err = exc
+            raise last_err if last_err else RuntimeError("Vertex AI GenAI request failed")
+
         if self.client is None:
             raise RuntimeError("GenAI client not configured")
 
-        fallback_model = (
-            settings.aistudio_fallback_model
-            if settings.ai_provider == "aistudio"
-            else settings.vertex_fallback_model
-        )
-        models_to_try = [self.model_id, fallback_model]
-        last_err: Optional[Exception] = None
-        for model_name in models_to_try:
+        for model_name in [self.model_id, settings.aistudio_fallback_model]:
             try:
                 resp = self.client.models.generate_content(
                     model=model_name,
                     contents=prompt,
                     config=types.GenerateContentConfig(response_mime_type="application/json"),
                 )
-                cleaned = strip_json_fences(resp.text)
-                return json.loads(cleaned), model_name
+                return extract_json_payload(resp.text), model_name
             except Exception as exc:
                 last_err = exc
         raise last_err if last_err else RuntimeError("GenAI request failed")

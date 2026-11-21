@@ -5,7 +5,13 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from app.ai_copilot import _build_fallback_triage, sanitize_user_text, strip_json_fences
+from app.ai_copilot import (
+    _build_fallback_triage,
+    extract_json_payload,
+    normalize_vertex_maas_model,
+    sanitize_user_text,
+    strip_json_fences,
+)
 from app.auth import create_access_token, decode_access_token, hash_password, verify_password
 from app.gemma_guardian import (
     SUPPORTED_INDIAN_LANGUAGES,
@@ -296,6 +302,16 @@ def test_pan_india_guardian_detection_stages_and_item_explain() -> None:
     assert "ALLOW" in ta_item["reply"]
 
 
+def test_vertex_maas_helpers_and_json_extraction() -> None:
+    """Verify google/ Gemma 4 MaaS model normalization and thought/fence JSON cleanup."""
+    assert normalize_vertex_maas_model("gemma-4-26b-a4b-it-maas") == "google/gemma-4-26b-a4b-it-maas"
+    assert normalize_vertex_maas_model("google/gemma-4-26b-a4b-it-maas") == "google/gemma-4-26b-a4b-it-maas"
+
+    raw_response = '<thought>reasoning step</thought>\n```json\n{"reply": "Stay calm", "ok": true}\n```'
+    parsed = extract_json_payload(raw_response)
+    assert parsed["reply"] == "Stay calm" and parsed["ok"] is True
+
+
 def main() -> None:
     test_utils_json_and_ids()
     test_explicit_unknown_signal_coverage()
@@ -304,6 +320,7 @@ def main() -> None:
     test_auth_password_jwt_tamil_triage_and_apk_metadata()
     test_guardrails_fences_and_lexical_rag()
     test_pan_india_guardian_detection_stages_and_item_explain()
+    test_vertex_maas_helpers_and_json_extraction()
     print("ALL CORE FUNCTION UNIT TESTS PASSED!")
 
 

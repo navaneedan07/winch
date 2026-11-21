@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY ml ./ml
 COPY app ./app
 COPY assets ./assets
+COPY console ./console
 
 # Bake deterministic ML bundle & seed ledger defaults cleanly
 RUN python ml/train_and_evaluate.py

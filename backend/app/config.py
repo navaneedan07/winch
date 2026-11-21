@@ -18,8 +18,8 @@ class Settings(BaseSettings):
     vertex_location: str = "global"
     gemini_api_key: str = ""
 
-    vertex_gemma_model: str = "gemma-4-26b-a4b-it-maas"
-    vertex_fallback_model: str = "gemini-3.5-flash-lite"
+    vertex_gemma_model: str = "google/gemma-4-26b-a4b-it-maas"
+    vertex_fallback_model: str = "gemini-2.5-flash"
     aistudio_gemma_model: str = "gemma-4-26b-a4b-it"
     aistudio_fallback_model: str = "gemini-2.5-flash"
 

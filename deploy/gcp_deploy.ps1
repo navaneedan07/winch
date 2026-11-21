@@ -52,8 +52,8 @@ try {
         "AI_PROVIDER=vertex",
         "GCP_PROJECT_ID=$ProjectId",
         "VERTEX_LOCATION=global",
-        "VERTEX_GEMMA_MODEL=gemma-4-26b-a4b-it-maas",
-        "VERTEX_FALLBACK_MODEL=gemini-3.5-flash-lite",
+        "VERTEX_GEMMA_MODEL=google/gemma-4-26b-a4b-it-maas",
+        "VERTEX_FALLBACK_MODEL=gemini-2.5-flash",
         "PUBSUB_ENABLED=$pubSubFlag",
         "PUBSUB_TOPIC_ID=winch-risk-events",
         "DATABASE_URL=$DatabaseUrl",
@@ -85,19 +85,15 @@ try {
         gcloud artifacts repositories create $repoName --repository-format=docker --location=$Region
     }
     $imageUri = "$Region-docker.pkg.dev/$ProjectId/$repoName/${WebService}:latest"
-    gcloud builds submit --tag $imageUri --substitutions "_VITE_API_URL=$apiUrl" . 2>$null
-    # Cloud Build Dockerfile with build-arg requires explicit cloudbuild inline or docker build
-    if ($LASTEXITCODE -ne 0) {
-        $tmpBuild = [System.IO.Path]::GetTempFileName() + ".yaml"
-        @"
+    $tmpBuild = [System.IO.Path]::GetTempFileName() + ".yaml"
+    @"
 steps:
   - name: 'gcr.io/cloud-builders/docker'
     args: ['build', '--build-arg', 'VITE_API_URL=$apiUrl', '-t', '$imageUri', '.']
 images: ['$imageUri']
 "@ | Set-Content -Path $tmpBuild -Encoding UTF8
-        gcloud builds submit --config $tmpBuild .
-        Remove-Item $tmpBuild -Force -ErrorAction SilentlyContinue
-    }
+    gcloud builds submit --config $tmpBuild .
+    Remove-Item $tmpBuild -Force -ErrorAction SilentlyContinue
 
     gcloud run deploy $WebService `
         --image $imageUri `
